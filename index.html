@@ -25,7 +25,7 @@
 
       <!-- تنبيه فتح الملف محلياً -->
       <div id="localFileWarning" class="hidden bg-amber-100 border-r-4 border-amber-600 text-amber-950 p-4 rounded-xl mb-6 text-xs sm:text-sm leading-relaxed">
-        <strong>⚠️ تنبيه مهم حول السحابة:</strong> أنت تفتح هذه الصفحة حالياً كملف محلي من ذاكرة الجهاز (<span dir="ltr" class="font-mono">content://</span> أو <span dir="ltr" class="font-mono">file://</span>). المتصفح يحظر الاتصال بالسحابة للملفات المحلية. لكي يعمل الحفظ السحابي، افتح الصفحة عبر رابط الويب (<span dir="ltr" class="font-mono">https://...</span>) بعد رفعها على GitHub Pages أو Firebase Hosting.
+        <strong>⚠️ تنبيه حول وضع التشغيل المحلي:</strong> أنت تفتح هذه الصفحة حالياً كملف محلي من ذاكرة الجهاز (<span dir="ltr" class="font-mono">content://</span> أو <span dir="ltr" class="font-mono">file://</span>). تم تفعيل الاتصال الاحتياطي المباشر بالسحابة، وللحصول على أفضل أداء ومزامنة لحظية يُنصح بفتح الصفحة عبر رابط الويب (<span dir="ltr" class="font-mono">https://...</span>).
       </div>
 
       <!-- الخطوة 1: البحث السريع وتجميع الآيات -->
@@ -122,15 +122,51 @@
                 <h3 class="font-bold text-amber-950 text-sm">خزينة المصفوفات السحابية والمحفوظة</h3>
                 <span id="cloudStatusBadge" class="text-[11px] bg-slate-200 text-slate-700 font-bold px-2 py-0.5 rounded-full">جاري الاتصال بالسحابة...</span>
               </div>
-              <p class="text-xs text-amber-800 mt-0.5">تُحفظ مصفوفاتك تلقائياً في السحابة لتتمكن من قراءتها ونسخها من أي جهاز آخر.</p>
+              <p class="text-xs text-amber-800 mt-0.5">تُحفظ مصفوفاتك تلقائياً في السحابة لتتمكن من قراءتها وتعديلها وحذفها من أي جهاز.</p>
             </div>
-            <button type="button" onclick="saveCurrentToVault()" id="saveCloudBtn" class="bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition cursor-pointer shadow-sm flex items-center gap-1.5">
-              <span>☁️</span>
-              <span>حفظ المستند الحالي في السحابة</span>
-            </button>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="fetchCloudViaRest()" class="bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold px-2.5 py-2 rounded-lg transition cursor-pointer" title="تحديث القائمة من السحابة">
+                🔄 تحديث
+              </button>
+              <button type="button" onclick="saveCurrentToVault()" id="saveCloudBtn" class="bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition cursor-pointer shadow-sm flex items-center gap-1.5">
+                <span>☁️</span>
+                <span>حفظ المستند الحالي في السحابة</span>
+              </button>
+            </div>
           </div>
 
           <div id="vaultListContainer" class="space-y-2 max-h-60 overflow-y-auto"></div>
+
+          <!-- لوحة تعديل مصفوفة سحابية محفوظة -->
+          <div id="editVaultModal" class="hidden mt-3 p-3.5 bg-white border-2 border-amber-400 rounded-xl shadow-md">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-extrabold text-amber-950 flex items-center gap-1.5">
+                <span>✏️</span>
+                <span>تعديل المصفوفة السحابية (ينعكس التحديث فوراً في السحابة)</span>
+              </span>
+              <button type="button" onclick="closeEditVaultModal()" class="text-xs text-slate-500 hover:text-red-600 font-bold px-2 py-0.5 rounded cursor-pointer">✕ إلغاء</button>
+            </div>
+            <input type="hidden" id="editVaultDocId">
+            <div class="mb-2">
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">عنوان المصفوفة في الخزينة:</label>
+              <input type="text" id="editVaultTitleInput" class="w-full p-2 text-xs rounded-lg border border-slate-300 focus:ring-2 focus:ring-amber-500 outline-none">
+            </div>
+            <div class="mb-2.5">
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-[11px] font-bold text-slate-700">محتوى المصفوفة (JSON):</label>
+                <button type="button" onclick="replaceEditWithCurrentDoc()" class="text-[11px] bg-blue-50 hover:bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded border border-blue-200 cursor-pointer">
+                  استبدال بالمستند المعروض حالياً
+                </button>
+              </div>
+              <textarea id="editVaultJsonInput" rows="5" dir="ltr" class="w-full p-2 text-xs font-mono rounded-lg border border-slate-300 focus:ring-2 focus:ring-amber-500 outline-none bg-slate-50"></textarea>
+            </div>
+            <div class="flex items-center justify-end gap-2">
+              <button type="button" onclick="closeEditVaultModal()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg cursor-pointer">إلغاء</button>
+              <button type="button" onclick="submitVaultEdit()" id="saveEditVaultBtn" class="px-4 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg shadow-sm cursor-pointer">
+                حفظ التعديلات في السحابة ✓
+              </button>
+            </div>
+          </div>
         </div>
 
         <!-- صندوق الرسائل والتنبيهات -->
@@ -207,10 +243,10 @@
     </div>
   </div>
 
-  <!-- Firebase Cloud Firestore SDK + REST Fallback -->
+  <!-- Firebase Cloud Firestore SDK (Real-time Sync) -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBozIQYGNfu3oxHNQ1pCmRYZr6bIP5wdYWM",
@@ -226,35 +262,41 @@
     const db = getFirestore(app);
     const appId = 'qran1-63861';
 
-    window.sdkLoaded = true;
+    window.sdkReady = false;
 
     function initCloudSync() {
       const badge = document.getElementById('cloudStatusBadge');
-      const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'saved_irab_matrices');
-      
-      onSnapshot(colRef, (snapshot) => {
-        window.cloudReady = true;
-        const items = [];
-        snapshot.forEach((docSnap) => {
-          items.push({ id: docSnap.id, ...docSnap.data() });
-        });
-        items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-        window.cloudVaultItems = items;
+      try {
+        const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'saved_irab_matrices');
+        
+        onSnapshot(colRef, (snapshot) => {
+          window.sdkReady = true;
+          const items = [];
+          snapshot.forEach((docSnap) => {
+            items.push({ id: docSnap.id, ...docSnap.data() });
+          });
+          items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          window.cloudVaultItems = items;
 
+          if (badge) {
+            badge.textContent = `متصل بالسحابة لحظياً (${items.length} محفوظات)`;
+            badge.className = 'text-[11px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full';
+          }
+          if (typeof window.renderVaultList === 'function') {
+            window.renderVaultList();
+          }
+        }, (error) => {
+          if (badge) {
+            badge.textContent = `خطأ في الصلاحيات: ${error.code}`;
+            badge.className = 'text-[11px] bg-red-100 text-red-800 font-bold px-2 py-0.5 rounded-full';
+          }
+        });
+      } catch (err) {
         if (badge) {
-          badge.textContent = `متصل بالسحابة (${items.length} محفوظات)`;
-          badge.className = 'text-[11px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full';
-        }
-        if (typeof window.renderVaultList === 'function') {
-          window.renderVaultList();
-        }
-      }, (error) => {
-        console.error("Firestore Error:", error);
-        if (badge) {
-          badge.textContent = `خطأ اتصال: ${error.code || 'غير معروف'}`;
+          badge.textContent = `خطأ تهيئة: ${err.message}`;
           badge.className = 'text-[11px] bg-red-100 text-red-800 font-bold px-2 py-0.5 rounded-full';
         }
-      });
+      }
     }
 
     window.saveToCloudFirestore = async function(itemPayload) {
@@ -262,6 +304,14 @@
       await addDoc(colRef, {
         ...itemPayload,
         createdAt: Date.now()
+      });
+    };
+
+    window.updateInCloudFirestore = async function(docId, updatedFields) {
+      const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'saved_irab_matrices', docId);
+      await updateDoc(docRef, {
+        ...updatedFields,
+        updatedAt: Date.now()
       });
     };
 
@@ -349,13 +399,35 @@
       await fetchCloudViaRest();
     }
 
+    async function updateCloudViaRest(docId, updatedFields) {
+      const body = {
+        fields: {
+          title: { stringValue: String(updatedFields.title) },
+          isDefault: { booleanValue: false },
+          partsJson: { stringValue: String(updatedFields.partsJson) },
+          createdAt: { integerValue: String(updatedFields.createdAt || Date.now()) }
+        }
+      };
+      const res = await fetch(`${FIRESTORE_REST_BASE}/${docId}?updateMask.fieldPaths=title&updateMask.fieldPaths=partsJson`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        throw new Error(data.error ? `${data.error.status}: ${data.error.message}` : 'فشل التحديث عبر الشبكة');
+      }
+      await fetchCloudViaRest();
+    }
+
+    // تشغيل الاتصال الاحتياطي تلقائياً إذا لم يُفعّل SDK خلال ثانيتين
     setTimeout(() => {
-      if (!window.sdkLoaded) {
+      if (!window.sdkReady) {
         fetchCloudViaRest();
       }
-    }, 1500);
+    }, 2000);
 
-    const ayatulKursiData = {
+    const kursData = {
       ayah: "الله لا إله إلا هو الحي القيوم ۚ لا تأخذه سنة ولا نوم ۚ له ما في السماوات وما في الأرض ۗ من ذا الذي يشفع عنده إلا بإذنه ۚ يعلم ما بين أيديهم وما خلفهم ۖ ولا يحيطون بشيء من علمه إلا بما شاء ۚ وسع كرسيه السماوات والأرض ۖ ولا يئوده حفظهما ۚ وهو العلي العظيم",
       reference: "سورة البقرة - آية 255 (آية الكرسي كاملة - إعراب جامع ملون للأوجه)",
       words: [
@@ -426,40 +498,58 @@
       ]
     };
 
+    const saffData = {
+      ayah: "إِنَّ ٱللَّهَ يُحِبُّ ٱلَّذِينَ يُقَٰتِلُونَ فِى سَبِيلِهِۦ صَفًّۭا كَأَنَّهُم بُنْيَٰنٌۭ مَّرْصُوصٌۭ",
+      reference: "سورة الصف - الآية 4",
+      words: [
+        { word: "إِنَّ", type: "particle", irab: "حرف توكيد ونصب مشبه بالفعل، مبني على الفتح لا محل له من الإعراب." },
+        { word: "ٱللَّهَ", type: "noun", irab: "لفظ الجلالة، اسم (إنَّ) منصوب وعلامة نصبه الفتحة الظاهرة على آخره." },
+        { word: "يُحِبُّ", type: "verb", irab: "فعل مضارع مرفوع لتجرده من الناصب والجازم، وعلامة رفعه الضمة الظاهرة، والفاعل ضمير مستتر جوازاً تقديره (هو)." },
+        { word: "ٱلَّذِينَ", type: "pronoun", irab: "اسم موصول مبني على الفتح في محل نصب مفعول به للفعل (يُحِبُّ)." },
+        { word: "يُقَٰتِلُونَ", type: "verb", irab: "فعل مضارع مرفوع وعلامة رفعه ثبوت النون؛ لأنه من الأفعال الخمسة، و(واو الجماعة) ضمير متصل مبني على السكون في محل رفع فاعل." },
+        { word: "فِى", type: "particle", irab: "حرف جر مبني على السكون لا محل له من الإعراب." },
+        { word: "سَبِيلِهِۦ", type: "noun", irab: "(سَبِيلِ): اسم مجرور بحرف الجر (في) وعلامة جره الكسرة الظاهرة، وهو مضاف، والجار والمجرور متعلقان بالفعل (يُقَاتِلُونَ).\n(الهاء): ضمير متصل مبني على الكسر في محل جر مضاف إليه." },
+        { word: "صَفًّۭا", type: "modifier", irab: "حال منصوبة وعلامة نصبها الفتحة الظاهرة (مصدر مؤول بالمشتق، أي: صافّين أو مصطفّين)." },
+        { word: "كَأَنَّهُم", type: "particle", irab: "(كَأَنَّ): حرف تشبيه ونصب مشبه بالفعل مبني على الفتح.\n(هُمْ): ضمير متصل مبني على السكون في محل نصب اسم (كأنَّ)." },
+        { word: "بُنْيَٰنٌۭ", type: "noun", irab: "خبر (كأنَّ) مرفوع وعلامة رفعه الضمة الظاهرة على آخره." },
+        { word: "مَّرْصُوصٌۭ", type: "modifier", irab: "نعت (صفة) لـ (بُنْيَانٌ) مرفوع وعلامة رفعه الضمة الظاهرة على آخره." }
+      ],
+      sentences: [
+        { sentence: "(إِنَّ ٱللَّهَ يُحِبُّ...)", irab: "جملة اسمية ابتدائية لا محل لها من الإعراب." },
+        { sentence: "(يُحِبُّ ٱلَّذِينَ...)", irab: "جملة فعلية في محل رفع خبر (إنَّ)." },
+        { sentence: "(يُقَٰتِلُونَ فِى سَبِيلِهِۦ)", irab: "جملة فعلية صلة الموصول لا محل لها من الإعراب." },
+        { sentence: "(كَأَنَّهُم بُنْيَٰنٌۭ مَّرْصُوصٌۭ)", irab: "جملة اسمية في محل نصب حال ثانية من واو الجماعة في (يُقَاتِلُونَ)، أو حال من الضمير في (صَفًّا)." }
+      ]
+    };
+
+    const ikhlasData = {
+      ayah: "قُلْ هُوَ ٱللَّهُ أَحَدٌ",
+      reference: "سورة الإخلاص - الآية 1",
+      words: [
+        { word: "قُلْ", type: "verb", irab: "فعل أمر مبني على السكون الظاهر، والفاعل ضمير مستتر وجوباً تقديره (أنت)." },
+        { word: "هُوَ", type: "pronoun", irab: "ضمير الشأن منفصل مبني على الفتح في محل رفع مبتدأ أول." },
+        { word: "ٱللَّهُ", type: "noun", irab: "لفظ الجلالة، مبتدأ ثانٍ مرفوع وعلامة رفعه الضمة الظاهرة على آخره." },
+        { word: "أَحَدٌ", type: "noun", irab: "خبر المبتدأ الثاني (الله) مرفوع وعلامة رفعه الضمة الظاهرة، أو بدل من لفظ الجلالة." }
+      ],
+      sentences: [
+        { sentence: "(قُلْ هُوَ ٱللَّهُ أَحَدٌ)", irab: "جملة فعلية ابتدائية لا محل لها من الإعراب." },
+        { sentence: "(هُوَ ٱللَّهُ أَحَدٌ)", irab: "جملة اسمية في محل نصب مفعول به (مقول القول) للفعل (قُلْ)." },
+        { sentence: "(ٱللَّهُ أَحَدٌ)", irab: "جملة اسمية في محل رفع خبر المبتدأ الأول (هو)." }
+      ]
+    };
+
     const defaultTemplates = [
       {
         id: 'tpl_kursi',
         title: 'آية الكرسي كاملة - إعراب جامع ملون للأوجه (البقرة: 255)',
         isDefault: true,
-        data: ayatulKursiData
+        data: kursData
       },
       {
         id: 'tpl_standard',
         title: 'المصفوفة النموذجية القياسية (سورة الصف: 4)',
         isDefault: true,
-        data: {
-          ayah: "إِنَّ ٱللَّهَ يُحِبُّ ٱلَّذِينَ يُقَٰتِلُونَ فِى سَبِيلِهِۦ صَفًّۭا كَأَنَّهُم بُنْيَٰنٌۭ مَّرْصُوصٌۭ",
-          reference: "سورة الصف - الآية 4",
-          words: [
-            { word: "إِنَّ", type: "particle", irab: "حرف توكيد ونصب مشبه بالفعل، مبني على الفتح لا محل له من الإعراب." },
-            { word: "ٱللَّهَ", type: "noun", irab: "لفظ الجلالة، اسم (إنَّ) منصوب وعلامة نصبه الفتحة الظاهرة على آخره." },
-            { word: "يُحِبُّ", type: "verb", irab: "فعل مضارع مرفوع لتجرده من الناصب والجازم، وعلامة رفعه الضمة الظاهرة، والفاعل ضمير مستتر جوازاً تقديره (هو)." },
-            { word: "ٱلَّذِينَ", type: "pronoun", irab: "اسم موصول مبني على الفتح في محل نصب مفعول به للفعل (يُحِبُّ)." },
-            { word: "يُقَٰتِلُونَ", type: "verb", irab: "فعل مضارع مرفوع وعلامة رفعه ثبوت النون؛ لأنه من الأفعال الخمسة، و(واو الجماعة) ضمير متصل مبني على السكون في محل رفع فاعل." },
-            { word: "فِى", type: "particle", irab: "حرف جر مبني على السكون لا محل له من الإعراب." },
-            { word: "سَبِيلِهِۦ", type: "noun", irab: "(سَبِيلِ): اسم مجرور بحرف الجر (في) وعلامة جره الكسرة الظاهرة، وهو مضاف، والجار والمجرور متعلقان بالفعل (يُقَاتِلُونَ).\n(الهاء): ضمير متصل مبني على الكسر في محل جر مضاف إليه." },
-            { word: "صَفًّۭا", type: "modifier", irab: "حال منصوبة وعلامة نصبها الفتحة الظاهرة (مصدر مؤول بالمشتق، أي: صافّين أو مصطفّين)." },
-            { word: "كَأَنَّهُم", type: "particle", irab: "(كَأَنَّ): حرف تشبيه ونصب مشبه بالفعل مبني على الفتح.\n(هُمْ): ضمير متصل مبني على السكون في محل نصب اسم (كأنَّ)." },
-            { word: "بُنْيَٰنٌۭ", type: "noun", irab: "خبر (كأنَّ) مرفوع وعلامة رفعه الضمة الظاهرة على آخره." },
-            { word: "مَّرْصُوصٌۭ", type: "modifier", irab: "نعت (صفة) لـ (بُنْيَانٌ) مرفوع وعلامة رفعه الضمة الظاهرة على آخره." }
-          ],
-          sentences: [
-            { sentence: "(إِنَّ ٱللَّهَ يُحِبُّ...)", irab: "جملة اسمية ابتدائية لا محل لها من الإعراب." },
-            { sentence: "(يُحِبُّ ٱلَّذِينَ...)", irab: "جملة فعلية في محل رفع خبر (إنَّ)." },
-            { sentence: "(يُقَٰتِلُونَ فِى سَبِيلِهِۦ)", irab: "جملة فعلية صلة الموصول لا محل لها من الإعراب." },
-            { sentence: "(كَأَنَّهُم بُنْيَٰنٌۭ مَّرْصُوصٌۭ)", irab: "جملة اسمية في محل نصب حال ثانية من واو الجماعة في (يُقَاتِلُونَ)، أو حال من الضمير في (صَفًّا)." }
-          ]
-        }
+        data: saffData
       }
     ];
 
@@ -472,23 +562,9 @@
     };
 
     const sampleData = {
-      kursi: ayatulKursiData,
-      saff: defaultTemplates[1].data,
-      ikhlas: {
-        ayah: "قُلْ هُوَ ٱللَّهُ أَحَدٌ",
-        reference: "سورة الإخلاص - الآية 1",
-        words: [
-          { word: "قُلْ", type: "verb", irab: "فعل أمر مبني على السكون الظاهر، والفاعل ضمير مستتر وجوباً تقديره (أنت)." },
-          { word: "هُوَ", type: "pronoun", irab: "ضمير الشأن منفصل مبني على الفتح في محل رفع مبتدأ أول." },
-          { word: "ٱللَّهُ", type: "noun", irab: "لفظ الجلالة، مبتدأ ثانٍ مرفوع وعلامة رفعه الضمة الظاهرة على آخره." },
-          { word: "أَحَدٌ", type: "noun", irab: "خبر المبتدأ الثاني (الله) مرفوع وعلامة رفعه الضمة الظاهرة، أو بدل من لفظ الجلالة." }
-        ],
-        sentences: [
-          { sentence: "(قُلْ هُوَ ٱللَّهُ أَحَدٌ)", irab: "جملة فعلية ابتدائية لا محل لها من الإعراب." },
-          { sentence: "(هُوَ ٱللَّهُ أَحَدٌ)", irab: "جملة اسمية في محل نصب مفعول به (مقول القول) للفعل (قُلْ)." },
-          { sentence: "(ٱللَّهُ أَحَدٌ)", irab: "جملة اسمية في محل رفع خبر المبتدأ الأول (هو)." }
-        ]
-      }
+      kursi: kursData,
+      saff: saffData,
+      ikhlas: ikhlasData
     };
 
     function showMessage(msg) {
@@ -623,6 +699,9 @@
       panel.classList.toggle('hidden');
       if (!panel.classList.contains('hidden')) {
         window.renderVaultList();
+        if (!window.sdkReady) {
+          fetchCloudViaRest();
+        }
       }
     }
 
@@ -649,7 +728,7 @@
       };
 
       try {
-        if (typeof window.saveToCloudFirestore === 'function') {
+        if (window.sdkReady && typeof window.saveToCloudFirestore === 'function') {
           await window.saveToCloudFirestore(newItem);
         } else {
           await saveCloudViaRest(newItem);
@@ -663,19 +742,144 @@
       } catch (e) {
         btn.disabled = false;
         btn.innerHTML = oldHtml;
-        showMessage(`تعذر الحفظ في السحابة: ${e.message || e.code}`);
+        showMessage(`تعذر الحفظ في السحابة! السبب: ${e.message || e.code || 'تأكد من الاتصال بالإنترنت وقواعد Firestore'}`);
       }
     }
 
-    async function deleteFromVault(id) {
+    async function deleteFromVault(id, btnElement) {
+      if (btnElement && !btnElement.dataset.confirmed) {
+        btnElement.dataset.confirmed = 'true';
+        const origHtml = btnElement.innerHTML;
+        btnElement.innerHTML = 'تأكيد الحذف؟';
+        btnElement.className = 'px-2.5 py-1 bg-red-600 text-white rounded font-bold cursor-pointer animate-pulse';
+        setTimeout(() => {
+          if (btnElement && btnElement.dataset.confirmed) {
+            delete btnElement.dataset.confirmed;
+            btnElement.innerHTML = origHtml;
+            btnElement.className = 'px-2 py-1 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded font-bold cursor-pointer';
+          }
+        }, 3000);
+        return;
+      }
+
+      if (btnElement) {
+        btnElement.disabled = true;
+        btnElement.textContent = '⏳';
+      }
+
       try {
-        if (typeof window.deleteFromCloudFirestore === 'function') {
+        if (window.sdkReady && typeof window.deleteFromCloudFirestore === 'function') {
           await window.deleteFromCloudFirestore(id);
         } else {
           await deleteCloudViaRest(id);
         }
+        if (document.getElementById('editVaultDocId').value === id) {
+          closeEditVaultModal();
+        }
+        hideMessage();
       } catch (e) {
-        showMessage('تعذر حذف العنصر من السحابة.');
+        if (btnElement) {
+          btnElement.disabled = false;
+          btnElement.textContent = '✕';
+        }
+        showMessage(`تعذر حذف العنصر من السحابة: ${e.message || e.code}`);
+      }
+    }
+
+    function openEditVaultModal(id) {
+      const items = getVaultItems();
+      const found = items.find(i => i.id === id);
+      if (!found || found.isDefault) return;
+
+      let parsedParts = found.parts;
+      if (!parsedParts && found.partsJson) {
+        try { parsedParts = JSON.parse(found.partsJson); } catch (e) {}
+      }
+
+      const payload = parsedParts && parsedParts.length === 1 ? parsedParts[0] : parsedParts;
+      document.getElementById('editVaultDocId').value = id;
+      document.getElementById('editVaultTitleInput').value = found.title || '';
+      document.getElementById('editVaultJsonInput').value = JSON.stringify(payload, null, 2);
+
+      const modal = document.getElementById('editVaultModal');
+      modal.classList.remove('hidden');
+      modal.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function closeEditVaultModal() {
+      const modal = document.getElementById('editVaultModal');
+      if (modal) modal.classList.add('hidden');
+      document.getElementById('editVaultDocId').value = '';
+    }
+
+    function replaceEditWithCurrentDoc() {
+      if (!documentParts || documentParts.length === 0) {
+        showMessage('لا يوجد مستند معروض حالياً.');
+        return;
+      }
+      const payload = documentParts.length === 1 ? documentParts[0] : documentParts;
+      document.getElementById('editVaultJsonInput').value = JSON.stringify(payload, null, 2);
+      const refTitle = document.getElementById('displayReference').textContent;
+      if (refTitle) {
+        document.getElementById('editVaultTitleInput').value = `${refTitle} (${documentParts.length > 1 ? documentParts.length + ' أجزاء' : 'مفرد'})`;
+      }
+    }
+
+    async function submitVaultEdit() {
+      const docId = document.getElementById('editVaultDocId').value;
+      const newTitle = document.getElementById('editVaultTitleInput').value.trim();
+      const rawJson = document.getElementById('editVaultJsonInput').value.trim();
+
+      if (!docId) return;
+      if (!newTitle) {
+        showMessage('يرجى إدخال عنوان للمصفوفة.');
+        return;
+      }
+
+      let normalizedParts = [];
+      try {
+        let cleaned = rawJson.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
+        const parsed = JSON.parse(cleaned);
+        normalizedParts = Array.isArray(parsed) ? parsed : [parsed];
+        if (!normalizedParts[0] || !Array.isArray(normalizedParts[0].words)) {
+          throw new Error('بنية JSON غير صالحة');
+        }
+      } catch (e) {
+        showMessage('كود JSON المعدّل غير صحيح! تأكد من الأقواس والفواصل قبل الحفظ.');
+        return;
+      }
+
+      const btn = document.getElementById('saveEditVaultBtn');
+      const oldText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'جاري التحديث...';
+
+      const items = getVaultItems();
+      const existing = items.find(i => i.id === docId) || {};
+
+      const updatedFields = {
+        title: newTitle,
+        partsJson: JSON.stringify(normalizedParts),
+        createdAt: existing.createdAt || Date.now()
+      };
+
+      try {
+        if (window.sdkReady && typeof window.updateInCloudFirestore === 'function') {
+          await window.updateInCloudFirestore(docId, updatedFields);
+        } else {
+          await updateCloudViaRest(docId, updatedFields);
+        }
+        hideMessage();
+        btn.textContent = 'تم التحديث ✓';
+        setTimeout(() => {
+          btn.disabled = false;
+          btn.textContent = oldText;
+          closeEditVaultModal();
+        }, 900);
+      } catch (e) {
+        btn.disabled = false;
+        btn.textContent = oldText;
+        showMessage(`تعذر تحديث المصفوفة في السحابة: ${e.message || e.code}`);
       }
     }
 
@@ -748,7 +952,14 @@
             <button type="button" onclick="copyVaultItemJson('${item.id}', this)" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 rounded font-bold cursor-pointer">
               نسخ JSON
             </button>
-            ${!item.isDefault ? `<button type="button" onclick="deleteFromVault('${item.id}')" class="px-2 py-1 bg-red-50 hover:bg-red-100 text-red-700 rounded font-bold cursor-pointer" title="حذف من السحابة">✕</button>` : ''}
+            ${!item.isDefault ? `
+              <button type="button" onclick="openEditVaultModal('${item.id}')" class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 rounded font-bold cursor-pointer" title="تعديل في السحابة">
+                ✏️ تعديل
+              </button>
+              <button type="button" onclick="deleteFromVault('${item.id}', this)" class="px-2 py-1 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded font-bold cursor-pointer" title="حذف من السحابة">
+                🗑️ حذف
+              </button>
+            ` : ''}
           </div>
         `;
         container.appendChild(div);
