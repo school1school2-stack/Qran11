@@ -105,7 +105,6 @@
           <div class="flex flex-wrap items-center gap-2 text-xs text-slate-600">
             <span>أمثلة جاهزة:</span>
             <button type="button" onclick="loadSample('kursi')" class="px-2.5 py-1.5 bg-emerald-50 border border-emerald-300 text-emerald-900 rounded-lg hover:bg-emerald-100 font-bold cursor-pointer">آية الكرسي</button>
-            <button type="button" onclick="loadSample('saff')" class="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg hover:bg-blue-50 font-medium cursor-pointer">الصف: 4</button>
             <button type="button" onclick="loadSample('ikhlas')" class="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg hover:bg-blue-50 font-medium cursor-pointer">الإخلاص: 1</button>
             <button type="button" onclick="toggleSavedTemplatesModal()" class="px-3 py-1.5 bg-amber-100 border border-amber-300 text-amber-900 rounded-lg hover:bg-amber-200 font-bold cursor-pointer flex items-center gap-1">
               <span>☁️</span>
@@ -498,30 +497,6 @@
       ]
     };
 
-    const saffData = {
-      ayah: "إِنَّ ٱللَّهَ يُحِبُّ ٱلَّذِينَ يُقَٰتِلُونَ فِى سَبِيلِهِۦ صَفًّۭا كَأَنَّهُم بُنْيَٰنٌۭ مَّرْصُوصٌۭ",
-      reference: "سورة الصف - الآية 4",
-      words: [
-        { word: "إِنَّ", type: "particle", irab: "حرف توكيد ونصب مشبه بالفعل، مبني على الفتح لا محل له من الإعراب." },
-        { word: "ٱللَّهَ", type: "noun", irab: "لفظ الجلالة، اسم (إنَّ) منصوب وعلامة نصبه الفتحة الظاهرة على آخره." },
-        { word: "يُحِبُّ", type: "verb", irab: "فعل مضارع مرفوع لتجرده من الناصب والجازم، وعلامة رفعه الضمة الظاهرة، والفاعل ضمير مستتر جوازاً تقديره (هو)." },
-        { word: "ٱلَّذِينَ", type: "pronoun", irab: "اسم موصول مبني على الفتح في محل نصب مفعول به للفعل (يُحِبُّ)." },
-        { word: "يُقَٰتِلُونَ", type: "verb", irab: "فعل مضارع مرفوع وعلامة رفعه ثبوت النون؛ لأنه من الأفعال الخمسة، و(واو الجماعة) ضمير متصل مبني على السكون في محل رفع فاعل." },
-        { word: "فِى", type: "particle", irab: "حرف جر مبني على السكون لا محل له من الإعراب." },
-        { word: "سَبِيلِهِۦ", type: "noun", irab: "(سَبِيلِ): اسم مجرور بحرف الجر (في) وعلامة جره الكسرة الظاهرة، وهو مضاف، والجار والمجرور متعلقان بالفعل (يُقَاتِلُونَ).\n(الهاء): ضمير متصل مبني على الكسر في محل جر مضاف إليه." },
-        { word: "صَفًّۭا", type: "modifier", irab: "حال منصوبة وعلامة نصبها الفتحة الظاهرة (مصدر مؤول بالمشتق، أي: صافّين أو مصطفّين)." },
-        { word: "كَأَنَّهُم", type: "particle", irab: "(كَأَنَّ): حرف تشبيه ونصب مشبه بالفعل مبني على الفتح.\n(هُمْ): ضمير متصل مبني على السكون في محل نصب اسم (كأنَّ)." },
-        { word: "بُنْيَٰنٌۭ", type: "noun", irab: "خبر (كأنَّ) مرفوع وعلامة رفعه الضمة الظاهرة على آخره." },
-        { word: "مَّرْصُوصٌۭ", type: "modifier", irab: "نعت (صفة) لـ (بُنْيَانٌ) مرفوع وعلامة رفعه الضمة الظاهرة على آخره." }
-      ],
-      sentences: [
-        { sentence: "(إِنَّ ٱللَّهَ يُحِبُّ...)", irab: "جملة اسمية ابتدائية لا محل لها من الإعراب." },
-        { sentence: "(يُحِبُّ ٱلَّذِينَ...)", irab: "جملة فعلية في محل رفع خبر (إنَّ)." },
-        { sentence: "(يُقَٰتِلُونَ فِى سَبِيلِهِۦ)", irab: "جملة فعلية صلة الموصول لا محل لها من الإعراب." },
-        { sentence: "(كَأَنَّهُم بُنْيَٰنٌۭ مَّرْصُوصٌۭ)", irab: "جملة اسمية في محل نصب حال ثانية من واو الجماعة في (يُقَاتِلُونَ)، أو حال من الضمير في (صَفًّا)." }
-      ]
-    };
-
     const ikhlasData = {
       ayah: "قُلْ هُوَ ٱللَّهُ أَحَدٌ",
       reference: "سورة الإخلاص - الآية 1",
@@ -544,12 +519,6 @@
         title: 'آية الكرسي كاملة - إعراب جامع ملون للأوجه (البقرة: 255)',
         isDefault: true,
         data: kursData
-      },
-      {
-        id: 'tpl_standard',
-        title: 'المصفوفة النموذجية القياسية (سورة الصف: 4)',
-        isDefault: true,
-        data: saffData
       }
     ];
 
@@ -563,7 +532,6 @@
 
     const sampleData = {
       kursi: kursData,
-      saff: saffData,
       ikhlas: ikhlasData
     };
 
@@ -1023,7 +991,7 @@
     function removePart(index) {
       documentParts.splice(index, 1);
       if (documentParts.length === 0) {
-        loadSample('saff');
+        loadSample('kursi');
         return;
       }
       rebuildDocumentView();
@@ -1167,7 +1135,7 @@
         const warnBox = document.getElementById('localFileWarning');
         if (warnBox) warnBox.classList.remove('hidden');
       }
-      loadSample('saff');
+      loadSample('kursi');
     });
   </script>
 </body>
