@@ -282,7 +282,27 @@
                 <th class="p-3.5 font-bold">الإعراب المفصل والأوجه النحوية</th>
               </tr>
             </thead>
-            <tbody id="wordsTableBody" class="divide-y divide-slate-200 text-sm sm:text-base"></tbody>
+            <tbody id="wordsTableBody" class="divide-y divide-slate-200 text-base sm:text-lg"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ثانياً: جدول إعراب الجمل -->
+      <div class="mb-6">
+        <h3 id="sentencesSectionHeading" class="text-lg sm:text-xl font-extrabold text-teal-800 flex items-center gap-2 mb-3">
+          <span id="sentencesSectionBar" class="w-2.5 h-6 bg-teal-600 rounded-full inline-block"></span>
+          ثانياً: جدول إعراب الجمل
+        </h3>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200 shadow-sm">
+          <table class="w-full text-right border-collapse">
+            <thead>
+              <tr id="sentencesTableHeadRow" class="bg-teal-900 text-white text-sm sm:text-base">
+                <th class="p-3.5 w-1/3 font-bold">الجملة</th>
+                <th class="p-3.5 font-bold">محلها من الإعراب</th>
+              </tr>
+            </thead>
+            <tbody id="sentencesTableBody" class="divide-y divide-slate-200 text-base sm:text-lg"></tbody>
           </table>
         </div>
       </div>
@@ -1719,14 +1739,14 @@
             
             const formattedIrab = (item.irab || '')
               .split('\n')
-              .map(line => line.replace(/^(\([^)]+\):?)/, '<span class="font-bold text-slate-900">$1</span>'))
+              .map(line => line.replace(/^(\([^)]+\):?)/, '<span class="font-bold text-black">$1</span>'))
               .join('<br>');
 
             const tr = document.createElement('tr');
             tr.className = `${rowBg} hover:bg-amber-50/40 transition-colors`;
             tr.innerHTML = `
               <td class="p-4 font-quran font-bold ${colorClass} text-xl sm:text-2xl align-top">${item.word}</td>
-              <td class="p-4 text-slate-700 leading-relaxed">${formattedIrab}</td>
+              <td class="p-4 text-slate-950 font-medium text-base sm:text-[17px] leading-relaxed">${formattedIrab}</td>
             `;
             wordsBody.appendChild(tr);
           });
@@ -1756,7 +1776,7 @@
               tr.className = `${rowBg} hover:bg-amber-50/40 transition-colors`;
               tr.innerHTML = `
                 <td class="p-4 font-quran font-bold text-teal-800 text-lg sm:text-xl align-top">${item.sentence}</td>
-                <td class="p-4 text-slate-700 leading-relaxed">${item.irab}</td>
+                <td class="p-4 text-slate-950 font-medium text-base sm:text-[17px] leading-relaxed">${item.irab}</td>
               `;
               sentencesBody.appendChild(tr);
             });
