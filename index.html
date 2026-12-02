@@ -23,6 +23,11 @@
 
     <div class="p-5 sm:p-8">
 
+      <!-- تنبيه فتح الملف محلياً -->
+      <div id="localFileWarning" class="hidden bg-amber-100 border-r-4 border-amber-600 text-amber-950 p-4 rounded-xl mb-6 text-xs sm:text-sm leading-relaxed">
+        <strong>⚠️ تنبيه مهم حول السحابة:</strong> أنت تفتح هذه الصفحة حالياً كملف محلي من ذاكرة الجهاز (<span dir="ltr" class="font-mono">content://</span> أو <span dir="ltr" class="font-mono">file://</span>). المتصفح يحظر الاتصال بالسحابة للملفات المحلية. لكي يعمل الحفظ السحابي، افتح الصفحة عبر رابط الويب (<span dir="ltr" class="font-mono">https://...</span>) بعد رفعها على GitHub Pages أو Firebase Hosting.
+      </div>
+
       <!-- الخطوة 1: البحث السريع وتجميع الآيات -->
       <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 sm:p-5 mb-6">
         <div class="flex items-center gap-2 mb-3">
@@ -201,10 +206,9 @@
     </div>
   </div>
 
-  <!-- Firebase Cloud Firestore SDK -->
+  <!-- Firebase Cloud Firestore SDK (Direct Connection) -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -218,58 +222,42 @@
     };
 
     const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
     const db = getFirestore(app);
     const appId = 'qran1-63861';
 
     window.cloudVaultItems = [];
-    window.currentUser = null;
+    window.cloudReady = false;
 
-    async function initCloudSync() {
+    function initCloudSync() {
       const badge = document.getElementById('cloudStatusBadge');
-      try {
-        await signInAnonymously(auth);
-      } catch (err) {
+      const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'saved_irab_matrices');
+      
+      onSnapshot(colRef, (snapshot) => {
+        window.cloudReady = true;
+        const items = [];
+        snapshot.forEach((docSnap) => {
+          items.push({ id: docSnap.id, ...docSnap.data() });
+        });
+        items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        window.cloudVaultItems = items;
+
         if (badge) {
-          badge.textContent = 'تنبيه: فعّل Anonymous Auth في Firebase';
+          badge.textContent = `متصل بالسحابة (${items.length} محفوظات)`;
+          badge.className = 'text-[11px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full';
+        }
+        if (typeof window.renderVaultList === 'function') {
+          window.renderVaultList();
+        }
+      }, (error) => {
+        console.error("Firestore Error:", error);
+        if (badge) {
+          badge.textContent = `خطأ اتصال: ${error.code || 'غير معروف'}`;
           badge.className = 'text-[11px] bg-red-100 text-red-800 font-bold px-2 py-0.5 rounded-full';
         }
-      }
-
-      onAuthStateChanged(auth, (user) => {
-        window.currentUser = user;
-        if (!user) return;
-
-        const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'saved_irab_matrices');
-        
-        onSnapshot(colRef, (snapshot) => {
-          const items = [];
-          snapshot.forEach((docSnap) => {
-            items.push({ id: docSnap.id, ...docSnap.data() });
-          });
-          items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-          window.cloudVaultItems = items;
-
-          if (badge) {
-            badge.textContent = `متصل بالسحابة (${items.length} محفوظات)`;
-            badge.className = 'text-[11px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full';
-          }
-          if (typeof window.renderVaultList === 'function') {
-            window.renderVaultList();
-          }
-        }, (error) => {
-          if (badge) {
-            badge.textContent = 'خطأ في الصلاحيات (عدّل Rules في Firebase)';
-            badge.className = 'text-[11px] bg-red-100 text-red-800 font-bold px-2 py-0.5 rounded-full';
-          }
-        });
       });
     }
 
     window.saveToCloudFirestore = async function(itemPayload) {
-      if (!window.currentUser) {
-        throw new Error('لم يكتمل الاتصال بالسحابة بعد.');
-      }
       const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'saved_irab_matrices');
       await addDoc(colRef, {
         ...itemPayload,
@@ -278,7 +266,6 @@
     };
 
     window.deleteFromCloudFirestore = async function(docId) {
-      if (!window.currentUser) return;
       const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'saved_irab_matrices', docId);
       await deleteDoc(docRef);
     };
@@ -291,6 +278,17 @@
     let searchTimeout = null;
     let documentParts = [];
     let collectedAyahs = [];
+
+    // التحقق مما إذا كانت الصفحة مفتوحة كملف محلي على الهاتف/الحاسوب
+    if (window.location.protocol === 'content:' || window.location.protocol === 'file:') {
+      const warnBox = document.getElementById('localFileWarning');
+      if (warnBox) warnBox.classList.remove('hidden');
+      const badge = document.getElementById('cloudStatusBadge');
+      if (badge) {
+        badge.textContent = 'متوقف (ملف محلي)';
+        badge.className = 'text-[11px] bg-amber-200 text-amber-900 font-bold px-2 py-0.5 rounded-full';
+      }
+    }
 
     const defaultTemplates = [
       {
@@ -491,6 +489,10 @@
     }
 
     async function saveCurrentToVault() {
+      if (typeof window.saveToCloudFirestore !== 'function') {
+        showMessage('الاتصال بالسحابة معطل لأنك تفتح الصفحة كملف محلي من الهاتف. ارفع الصفحة على رابط ويب (https://...) لتعمل السحابة.');
+        return;
+      }
       if (!documentParts || documentParts.length === 0) {
         showMessage('لا يوجد مستند معروض حالياً لحفظه.');
         return;
@@ -518,11 +520,12 @@
       } catch (e) {
         btn.disabled = false;
         btn.innerHTML = oldHtml;
-        showMessage('تعذر الحفظ في السحابة! تأكد من تعديل قواعد Firestore Rules إلى allow read, write: if true; وتفعيل Anonymous Sign-in.');
+        showMessage(`تعذر الحفظ في السحابة: ${e.message || e.code}`);
       }
     }
 
     async function deleteFromVault(id) {
+      if (typeof window.deleteFromCloudFirestore !== 'function') return;
       try {
         await window.deleteFromCloudFirestore(id);
       } catch (e) {
