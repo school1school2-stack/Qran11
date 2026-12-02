@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>مُعرب القرآن الكريم التفاعلي</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Tajawal', sans-serif; }
+    .font-quran { font-family: 'Amiri', serif; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen py-6 px-3 sm:px-6">
+
+  <div class="max-w-5xl mx-auto bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
+    
+    <!-- الترويسة -->
+    <header class="bg-gradient-to-l from-blue-900 via-blue-800 to-teal-800 text-white p-6 text-center">
+      <h1 class="text-2xl sm:text-3xl font-extrabold tracking-wide mb-1">مُعرب القرآن الكريم التفاعلي</h1>
+      <p class="text-blue-100 text-sm sm:text-base">الإعراب المفصل للمفردات والجمل وفق المعتمد في كتب إعراب القرآن الكريم</p>
+    </header>
+
+    <div class="p-5 sm:p-8">
+
+      <!-- تنبيه فتح الملف محلياً -->
+      <div id="localFileWarning" class="hidden bg-amber-100 border-r-4 border-amber-600 text-amber-950 p-4 rounded-xl mb-6 text-xs sm:text-sm leading-relaxed">
+        <strong>⚠️ تنبيه مهم حول السحابة:</strong> أنت تفتح هذه الصفحة حالياً كملف محلي من ذاكرة الجهاز (<span dir="ltr" class="font-mono">content://</span> أو <span dir="ltr" class="font-mono">file://</span>). المتصفح يحظر الاتصال بالسحابة للملفات المحلية. لكي يعمل الحفظ السحابي، افتح الصفحة عبر رابط الويب (<span dir="ltr" class="font-mono">https://...</span>) بعد رفعها على GitHub Pages أو Firebase Hosting.
+      </div>
+
+      <!-- الخطوة 1: البحث السريع وتجميع الآيات -->
+      <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 sm:p-5 mb-6">
+        <div class="flex items-center gap-2 mb-3">
+          <span class="bg-emerald-700 text-white text-xs font-bold px-2.5 py-1 rounded-full">الخطوة 1</span>
+          <h2 class="font-bold text-emerald-950 text-base sm:text-lg">البحث السريع عن الآيات لنسخها</h2>
+        </div>
+
+        <div class="relative">
+          <input 
+            type="text" 
+            id="ayahSearchInput" 
+            oninput="handleAyahSearch(this.value)"
+            placeholder="اكتب أي كلمة أو جزء من الآية (مثلاً: قل هو الله أحد، أو: الله لا إله إلا هو)..." 
+            class="w-full p-3.5 pr-4 rounded-xl border border-emerald-300 focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none bg-white text-slate-800 text-sm sm:text-base shadow-sm"
+          >
+          <div id="searchSpinner" class="hidden absolute left-3 top-3.5 text-emerald-700 text-xs font-bold">جاري البحث...</div>
+          
+          <!-- قائمة نتائج البحث المنسدلة -->
+          <div id="searchResultsDropdown" class="hidden absolute z-30 w-full mt-1.5 bg-white border border-slate-300 rounded-xl shadow-xl max-h-72 overflow-y-auto divide-y divide-slate-100"></div>
+        </div>
+
+        <!-- صندوق الآيات المجمعة للنسخ -->
+        <div id="collectedAyahsBox" class="hidden mt-4 bg-white border border-emerald-300 rounded-xl p-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span class="text-xs font-bold text-emerald-800">الآيات المختارة (جاهزة للنسخ وإرسالها في المحادثة):</span>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="copyCollectedAyahs()" id="copyAyahBtn" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
+                نسخ النص
+              </button>
+              <button type="button" onclick="clearCollectedAyahs()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-2.5 py-1.5 rounded-lg transition cursor-pointer">
+                مسح
+              </button>
+            </div>
+          </div>
+          <div id="collectedAyahsText" class="font-quran text-lg sm:text-xl text-slate-900 leading-loose bg-slate-50 p-3 rounded-lg border border-slate-200 select-all"></div>
+        </div>
+      </div>
+
+      <!-- الخطوة 2: لصق مصفوفة الإعراب -->
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 sm:p-5 mb-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="bg-blue-800 text-white text-xs font-bold px-2.5 py-1 rounded-full">الخطوة 2</span>
+            <h2 class="font-bold text-slate-800 text-base sm:text-lg">لصق مصفوفة الإعراب (JSON)</h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="copyJsonInput()" id="copyJsonBtn" class="text-xs bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
+              نسخ الكود
+            </button>
+            <button type="button" onclick="clearJsonInput()" class="text-xs bg-white border border-slate-300 hover:bg-red-50 hover:text-red-700 text-slate-700 font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
+              مسح الصندوق
+            </button>
+          </div>
+        </div>
+
+        <textarea 
+          id="jsonInput" 
+          rows="4" 
+          dir="ltr"
+          placeholder='الصق مصفوفة الإعراب هنا (تبدأ بـ { وتنتهي بـ })...'
+          class="w-full p-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none font-mono text-xs sm:text-sm bg-white text-slate-800 mb-3"
+        ></textarea>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="renderFromJson(false)" class="bg-blue-800 hover:bg-blue-900 text-white font-bold px-5 py-2.5 rounded-xl transition-all shadow cursor-pointer text-sm sm:text-base">
+              عرض كمستند جديد
+            </button>
+            <button type="button" onclick="renderFromJson(true)" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-5 py-2.5 rounded-xl transition-all shadow cursor-pointer text-sm sm:text-base flex items-center gap-1.5" title="إضافة هذا الجزء أو الآية أسفل الأجزاء السابقة بالترتيب">
+              <span>+</span>
+              <span>إضافة أسفل المستند الحالي</span>
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+            <span>أمثلة جاهزة:</span>
+            <button type="button" onclick="loadSample('saff')" class="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg hover:bg-blue-50 font-medium cursor-pointer">الصف: 4</button>
+            <button type="button" onclick="loadSample('ikhlas')" class="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg hover:bg-blue-50 font-medium cursor-pointer">الإخلاص: 1</button>
+            <button type="button" onclick="toggleSavedTemplatesModal()" class="px-3 py-1.5 bg-amber-100 border border-amber-300 text-amber-900 rounded-lg hover:bg-amber-200 font-bold cursor-pointer flex items-center gap-1">
+              <span>☁️</span>
+              <span>خزينة السحابة والمصفوفات</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- خزينة المصفوفات السحابية والنموذجية -->
+        <div id="savedTemplatesPanel" class="hidden mt-4 pt-4 border-t border-slate-200 bg-amber-50/50 rounded-xl p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <h3 class="font-bold text-amber-950 text-sm">خزينة المصفوفات السحابية والمحفوظة</h3>
+                <span id="cloudStatusBadge" class="text-[11px] bg-slate-200 text-slate-700 font-bold px-2 py-0.5 rounded-full">جاري الاتصال بالسحابة...</span>
+              </div>
+              <p class="text-xs text-amber-800 mt-0.5">تُحفظ مصفوفاتك تلقائياً في السحابة لتتمكن من قراءتها ونسخها من أي جهاز آخر.</p>
+            </div>
+            <button type="button" onclick="saveCurrentToVault()" id="saveCloudBtn" class="bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition cursor-pointer shadow-sm flex items-center gap-1.5">
+              <span>☁️</span>
+              <span>حفظ المستند الحالي في السحابة</span>
+            </button>
+          </div>
+
+          <div id="vaultListContainer" class="space-y-2 max-h-60 overflow-y-auto"></div>
+        </div>
+
+        <!-- صندوق الرسائل والتنبيهات -->
+        <div id="messageBox" class="hidden mt-3 p-3 rounded-lg text-sm font-medium bg-red-50 text-red-700 border border-red-200"></div>
+
+        <!-- إدارة ترتيب الأجزاء المدمجة -->
+        <div id="partsManagerBox" class="hidden mt-4 pt-4 border-t border-slate-200">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-slate-700">ترتيب الأجزاء المعروضة في المستند الحالي:</span>
+            <span id="partsCountBadge" class="text-xs bg-blue-100 text-blue-800 font-bold px-2.5 py-0.5 rounded-full"></span>
+          </div>
+          <div id="partsListContainer" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- منطقة عرض المستند والآية -->
+      <div class="bg-sky-50 border-r-4 border-sky-600 rounded-xl p-5 sm:p-6 mb-8 text-center shadow-sm">
+        <div id="displayAyah" class="font-quran text-2xl sm:text-3xl md:text-4xl text-slate-900 font-bold leading-loose mb-2"></div>
+        <span id="displayReference" class="inline-block bg-sky-100 text-sky-900 text-xs sm:text-sm font-bold px-3.5 py-1 rounded-full"></span>
+      </div>
+
+      <!-- أولاً: جدول إعراب المفردات -->
+      <div class="mb-8">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-lg sm:text-xl font-extrabold text-emerald-800 flex items-center gap-2">
+            <span class="w-2.5 h-6 bg-emerald-600 rounded-full inline-block"></span>
+            أولاً: جدول إعراب المفردات
+          </h3>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200 shadow-sm">
+          <table class="w-full text-right border-collapse">
+            <thead>
+              <tr class="bg-blue-900 text-white text-sm sm:text-base">
+                <th class="p-3.5 w-1/4 sm:w-1/5 font-bold">الكلمة</th>
+                <th class="p-3.5 font-bold">الإعراب المفصل والأوجه النحوية</th>
+              </tr>
+            </thead>
+            <tbody id="wordsTableBody" class="divide-y divide-slate-200 text-sm sm:text-base"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ثانياً: جدول إعراب الجمل -->
+      <div class="mb-6">
+        <h3 class="text-lg sm:text-xl font-extrabold text-teal-800 flex items-center gap-2 mb-3">
+          <span class="w-2.5 h-6 bg-teal-600 rounded-full inline-block"></span>
+          ثانياً: جدول إعراب الجمل
+        </h3>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200 shadow-sm">
+          <table class="w-full text-right border-collapse">
+            <thead>
+              <tr class="bg-teal-900 text-white text-sm sm:text-base">
+                <th class="p-3.5 w-1/3 font-bold">الجملة</th>
+                <th class="p-3.5 font-bold">محلها من الإعراب</th>
+              </tr>
+            </thead>
+            <tbody id="sentencesTableBody" class="divide-y divide-slate-200 text-sm sm:text-base"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- دليل الألوان -->
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs sm:text-sm text-slate-600 flex flex-wrap items-center justify-center gap-4">
+        <span class="font-bold text-slate-800">دليل الألوان:</span>
+        <span class="text-red-700 font-bold">● الحروف</span>
+        <span class="text-blue-700 font-bold">● الأفعال</span>
+        <span class="text-emerald-700 font-bold">● الأسماء</span>
+        <span class="text-purple-700 font-bold">● الضمائر والأسماء الموصولة</span>
+        <span class="text-amber-700 font-bold">● التوابع والمنصوبات (الحال والنعت)</span>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Firebase Cloud Firestore SDK (Direct Connection) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBozIQYGNfu3oxHNQ1pCmRYZr6bIP5wdYWM",
+      authDomain: "qran1-63861.firebaseapp.com",
+      projectId: "qran1-63861",
+      storageBucket: "qran1-63861.firebasestorage.app",
+      messagingSenderId: "631347468564",
+      appId: "1:631347468564:web:d382c11424d2eaa6f54a01",
+      measurementId: "G-1RJTD7V3ZZ"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const appId = 'qran1-63861';
+
+    window.cloudVaultItems = [];
+    window.cloudReady = false;
+
+    function initCloudSync() {
+      const badge = document.getElementById('cloudStatusBadge');
+      const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'saved_irab_matrices');
+      
+      onSnapshot(colRef, (snapshot) => {
+        window.cloudReady = true;
+        const items = [];
+        snapshot.forEach((docSnap) => {
+          items.push({ id: docSnap.id, ...docSnap.data() });
+        });
+        items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        window.cloudVaultItems = items;
+
+        if (badge) {
+          badge.textContent = `متصل بالسحابة (${items.length} محفوظات)`;
+          badge.className = 'text-[11px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full';
+        }
+        if (typeof window.renderVaultList === 'function') {
+          window.renderVaultList();
+        }
+      }, (error) => {
+        console.error("Firestore Error:", error);
+        if (badge) {
+          badge.textContent = `خطأ اتصال: ${error.code || 'غير معروف'}`;
+          badge.className = 'text-[11px] bg-red-100 text-red-800 font-bold px-2 py-0.5 rounded-full';
+        }
+      });
+    }
+
+    window.saveToCloudFirestore = async function(itemPayload) {
+      const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'saved_irab_matrices');
+      await addDoc(colRef, {
+        ...itemPayload,
+        createdAt: Date.now()
+      });
+    };
+
+    window.deleteFromCloudFirestore = async function(docId) {
+      const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'saved_irab_matrices', docId);
+      await deleteDoc(docRef);
+    };
+
+    initCloudSync();
+  </script>
+
+  <!-- المنطق البرمجي للتطبيق -->
+  <script>
+    let searchTimeout = null;
+    let documentParts = [];
+    let collectedAyahs = [];
+
+    // التحقق مما إذا كانت الصفحة مفتوحة كملف محلي على الهاتف/الحاسوب
+    if (window.location.protocol === 'content:' || window.location.protocol === 'file:') {
+      const warnBox = document.getElementById('localFileWarning');
+      if (warnBox) warnBox.classList.remove('hidden');
+      const badge = document.getElementById('cloudStatusBadge');
+      if (badge) {
+        badge.textContent = 'متوقف (ملف محلي)';
+        badge.className = 'text-[11px] bg-amber-200 text-amber-900 font-bold px-2 py-0.5 rounded-full';
+      }
+    }
+
+    const defaultTemplates = [
+      {
+        id: 'tpl_standard',
+        title: 'المصفوفة النموذجية القياسية (سورة الصف: 4)',
+        isDefault: true,
+        data: {
+          ayah: "إِنَّ ٱللَّهَ يُحِبُّ ٱلَّذِينَ يُقَٰتِلُونَ فِى سَبِيلِهِۦ صَفًّۭا كَأَنَّهُم بُنْيَٰنٌۭ مَّرْصُوصٌۭ",
+          reference: "سورة الصف - الآية 4",
+          words: [
+            { word: "إِنَّ", type: "particle", irab: "حرف توكيد ونصب مشبه بالفعل، مبني على الفتح لا محل له من الإعراب." },
+            { word: "ٱللَّهَ", type: "noun", irab: "لفظ الجلالة، اسم (إنَّ) منصوب وعلامة نصبه الفتحة الظاهرة على آخره." },
+            { word: "يُحِبُّ", type: "verb", irab: "فعل مضارع مرفوع لتجرده من الناصب والجازم، وعلامة رفعه الضمة الظاهرة، والفاعل ضمير مستتر جوازاً تقديره (هو)." },
+            { word: "ٱلَّذِينَ", type: "pronoun", irab: "اسم موصول مبني على الفتح في محل نصب مفعول به للفعل (يُحِبُّ)." },
+            { word: "يُقَٰتِلُونَ", type: "verb", irab: "فعل مضارع مرفوع وعلامة رفعه ثبوت النون؛ لأنه من الأفعال الخمسة، و(واو الجماعة) ضمير متصل مبني على السكون في محل رفع فاعل." },
+            { word: "فِى", type: "particle", irab: "حرف جر مبني على السكون لا محل له من الإعراب." },
+            { word: "سَبِيلِهِۦ", type: "noun", irab: "(سَبِيلِ): اسم مجرور بحرف الجر (في) وعلامة جره الكسرة الظاهرة، وهو مضاف، والجار والمجرور متعلقان بالفعل (يُقَاتِلُونَ).\n(الهاء): ضمير متصل مبني على الكسر في محل جر مضاف إليه." },
+            { word: "صَفًّۭا", type: "modifier", irab: "حال منصوبة وعلامة نصبها الفتحة الظاهرة (مصدر مؤول بالمشتق، أي: صافّين أو مصطفّين)." },
+            { word: "كَأَنَّهُم", type: "particle", irab: "(كَأَنَّ): حرف تشبيه ونصب مشبه بالفعل مبني على الفتح.\n(هُمْ): ضمير متصل مبني على السكون في محل نصب اسم (كأنَّ)." },
+            { word: "بُنْيَٰنٌۭ", type: "noun", irab: "خبر (كأنَّ) مرفوع وعلامة رفعه الضمة الظاهرة على آخره." },
+            { word: "مَّرْصُوصٌۭ", type: "modifier", irab: "نعت (صفة) لـ (بُنْيَانٌ) مرفوع وعلامة رفعه الضمة الظاهرة على آخره." }
+          ],
+          sentences: [
+            { sentence: "(إِنَّ ٱللَّهَ يُحِبُّ...)", irab: "جملة اسمية ابتدائية لا محل لها من الإعراب." },
+            { sentence: "(يُحِبُّ ٱلَّذِينَ...)", irab: "جملة فعلية في محل رفع خبر (إنَّ)." },
+            { sentence: "(يُقَٰتِلُونَ فِى سَبِيلِهِۦ)", irab: "جملة فعلية صلة الموصول لا محل لها من الإعراب." },
+            { sentence: "(كَأَنَّهُم بُنْيَٰنٌۭ مَّرْصُوصٌۭ)", irab: "جملة اسمية في محل نصب حال ثانية من واو الجماعة في (يُقَاتِلُونَ)، أو حال من الضمير في (صَفًّا)." }
+          ]
+        }
+      }
+    ];
+
+    const colorClasses = {
+      particle: 'text-red-700',
+      verb: 'text-blue-700',
+      noun: 'text-emerald-700',
+      pronoun: 'text-purple-700',
+      modifier: 'text-amber-700'
+    };
+
+    const sampleData = {
+      saff: defaultTemplates[0].data,
+      ikhlas: {
+        ayah: "قُلْ هُوَ ٱللَّهُ أَحَدٌ",
+        reference: "سورة الإخلاص - الآية 1",
+        words: [
+          { word: "قُلْ", type: "verb", irab: "فعل أمر مبني على السكون الظاهر، والفاعل ضمير مستتر وجوباً تقديره (أنت)." },
+          { word: "هُوَ", type: "pronoun", irab: "ضمير الشأن منفصل مبني على الفتح في محل رفع مبتدأ أول." },
+          { word: "ٱللَّهُ", type: "noun", irab: "لفظ الجلالة، مبتدأ ثانٍ مرفوع وعلامة رفعه الضمة الظاهرة على آخره." },
+          { word: "أَحَدٌ", type: "noun", irab: "خبر المبتدأ الثاني (الله) مرفوع وعلامة رفعه الضمة الظاهرة، أو بدل من لفظ الجلالة." }
+        ],
+        sentences: [
+          { sentence: "(قُلْ هُوَ ٱللَّهُ أَحَدٌ)", irab: "جملة فعلية ابتدائية لا محل لها من الإعراب." },
+          { sentence: "(هُوَ ٱللَّهُ أَحَدٌ)", irab: "جملة اسمية في محل نصب مفعول به (مقول القول) للفعل (قُلْ)." },
+          { sentence: "(ٱللَّهُ أَحَدٌ)", irab: "جملة اسمية في محل رفع خبر المبتدأ الأول (هو)." }
+        ]
+      }
+    };
+
+    function showMessage(msg) {
+      const box = document.getElementById('messageBox');
+      if (!box) return;
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    function hideMessage() {
+      const box = document.getElementById('messageBox');
+      if (!box) return;
+      box.classList.add('hidden');
+    }
+
+    function copyTextFallback(text, btnId, originalLabel) {
+      const tempArea = document.createElement('textarea');
+      tempArea.value = text;
+      tempArea.style.position = 'fixed';
+      tempArea.style.opacity = '0';
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      try {
+        document.execCommand('copy');
+        if (btnId) {
+          const btn = document.getElementById(btnId);
+          if (btn) {
+            btn.textContent = 'تم النسخ!';
+            setTimeout(() => { btn.textContent = originalLabel; }, 1500);
+          }
+        }
+      } catch (e) {}
+      document.body.removeChild(tempArea);
+    }
+
+    function handleAyahSearch(query) {
+      clearTimeout(searchTimeout);
+      const dropdown = document.getElementById('searchResultsDropdown');
+      const spinner = document.getElementById('searchSpinner');
+      const cleanQuery = query.trim();
+
+      if (cleanQuery.length < 2) {
+        dropdown.classList.add('hidden');
+        spinner.classList.add('hidden');
+        return;
+      }
+
+      spinner.classList.remove('hidden');
+      searchTimeout = setTimeout(async () => {
+        try {
+          const res = await fetch(`https://api.alquran.cloud/v1/search/${encodeURIComponent(cleanQuery)}/all/quran-simple-clean`);
+          const data = await res.json();
+          spinner.classList.add('hidden');
+
+          if (data.code === 200 && data.data && data.data.matches && data.data.matches.length > 0) {
+            const matches = data.data.matches.slice(0, 15);
+            dropdown.innerHTML = '';
+            matches.forEach(match => {
+              const safeText = match.text.replace(/'/g, "\\'");
+              const safeSurah = match.surah.name.replace(/'/g, "\\'");
+              const item = document.createElement('div');
+              item.className = 'p-3 hover:bg-emerald-50 flex items-center justify-between gap-3 transition cursor-pointer';
+              item.innerHTML = `
+                <div class="flex-1" onclick="selectAyahFromSearch('${safeText}', '${safeSurah}', ${match.numberInSurah})">
+                  <div class="font-quran text-lg text-slate-900 leading-relaxed">${match.text}</div>
+                  <div class="text-xs text-emerald-700 font-bold mt-0.5">${match.surah.name} - آية ${match.numberInSurah}</div>
+                </div>
+                <button type="button" onclick="addAyahToCollection('${safeText}', '${safeSurah}', ${match.numberInSurah})" class="shrink-0 bg-emerald-100 hover:bg-emerald-700 hover:text-white text-emerald-800 text-xs font-bold px-2.5 py-1.5 rounded-lg transition cursor-pointer">
+                  + إضافة للقائمة
+                </button>
+              `;
+              dropdown.appendChild(item);
+            });
+            dropdown.classList.remove('hidden');
+          } else {
+            dropdown.innerHTML = '<div class="p-3 text-sm text-slate-500 text-center">لم يتم العثور على آيات مطابقة.</div>';
+            dropdown.classList.remove('hidden');
+          }
+        } catch (e) {
+          spinner.classList.add('hidden');
+          dropdown.classList.add('hidden');
+        }
+      }, 350);
+    }
+
+    function selectAyahFromSearch(text, surahName, ayahNum) {
+      collectedAyahs = [{ text, surahName, ayahNum }];
+      updateCollectedAyahsUI();
+      document.getElementById('searchResultsDropdown').classList.add('hidden');
+    }
+
+    function addAyahToCollection(text, surahName, ayahNum) {
+      collectedAyahs.push({ text, surahName, ayahNum });
+      updateCollectedAyahsUI();
+      document.getElementById('searchResultsDropdown').classList.add('hidden');
+    }
+
+    function updateCollectedAyahsUI() {
+      const box = document.getElementById('collectedAyahsBox');
+      const textDiv = document.getElementById('collectedAyahsText');
+      if (collectedAyahs.length === 0) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      textDiv.textContent = collectedAyahs.map(a => `${a.text} (${a.surahName}: ${a.ayahNum})`).join(' ۝ ');
+    }
+
+    function copyCollectedAyahs() {
+      const text = collectedAyahs.map(a => a.text).join(' ');
+      copyTextFallback(text, 'copyAyahBtn', 'نسخ النص');
+    }
+
+    function clearCollectedAyahs() {
+      collectedAyahs = [];
+      updateCollectedAyahsUI();
+    }
+
+    function copyJsonInput() {
+      const val = document.getElementById('jsonInput').value;
+      if (!val) return;
+      copyTextFallback(val, 'copyJsonBtn', 'نسخ الكود');
+    }
+
+    function clearJsonInput() {
+      document.getElementById('jsonInput').value = '';
+      hideMessage();
+    }
+
+    function toggleSavedTemplatesModal() {
+      const panel = document.getElementById('savedTemplatesPanel');
+      panel.classList.toggle('hidden');
+      if (!panel.classList.contains('hidden')) {
+        window.renderVaultList();
+      }
+    }
+
+    function getVaultItems() {
+      const cloudItems = Array.isArray(window.cloudVaultItems) ? window.cloudVaultItems : [];
+      return [...defaultTemplates, ...cloudItems];
+    }
+
+    async function saveCurrentToVault() {
+      if (typeof window.saveToCloudFirestore !== 'function') {
+        showMessage('الاتصال بالسحابة معطل لأنك تفتح الصفحة كملف محلي من الهاتف. ارفع الصفحة على رابط ويب (https://...) لتعمل السحابة.');
+        return;
+      }
+      if (!documentParts || documentParts.length === 0) {
+        showMessage('لا يوجد مستند معروض حالياً لحفظه.');
+        return;
+      }
+      const btn = document.getElementById('saveCloudBtn');
+      const oldHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span>⏳</span><span>جاري الحفظ في السحابة...</span>';
+
+      const refTitle = document.getElementById('displayReference').textContent || 'مصفوفة محفوظة';
+      const newItem = {
+        title: `${refTitle} (${documentParts.length > 1 ? documentParts.length + ' أجزاء' : 'مفرد'})`,
+        isDefault: false,
+        partsJson: JSON.stringify(documentParts)
+      };
+
+      try {
+        await window.saveToCloudFirestore(newItem);
+        hideMessage();
+        btn.innerHTML = '<span>✅</span><span>تم الحفظ في السحابة!</span>';
+        setTimeout(() => {
+          btn.disabled = false;
+          btn.innerHTML = oldHtml;
+        }, 1800);
+      } catch (e) {
+        btn.disabled = false;
+        btn.innerHTML = oldHtml;
+        showMessage(`تعذر الحفظ في السحابة: ${e.message || e.code}`);
+      }
+    }
+
+    async function deleteFromVault(id) {
+      if (typeof window.deleteFromCloudFirestore !== 'function') return;
+      try {
+        await window.deleteFromCloudFirestore(id);
+      } catch (e) {
+        showMessage('تعذر حذف العنصر من السحابة.');
+      }
+    }
+
+    function copyVaultItemJson(id, btnElement) {
+      const items = getVaultItems();
+      const found = items.find(i => i.id === id);
+      if (!found) return;
+      
+      let parsedParts = found.parts;
+      if (!parsedParts && found.partsJson) {
+        try { parsedParts = JSON.parse(found.partsJson); } catch (e) {}
+      }
+
+      const payload = found.data ? found.data : (parsedParts && parsedParts.length === 1 ? parsedParts[0] : parsedParts);
+      const jsonStr = JSON.stringify(payload, null, 2);
+      
+      const tempArea = document.createElement('textarea');
+      tempArea.value = jsonStr;
+      tempArea.style.position = 'fixed';
+      tempArea.style.opacity = '0';
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempArea);
+
+      const oldText = btnElement.textContent;
+      btnElement.textContent = 'تم النسخ ✓';
+      setTimeout(() => { btnElement.textContent = oldText; }, 1500);
+    }
+
+    function loadVaultItemToView(id) {
+      const items = getVaultItems();
+      const found = items.find(i => i.id === id);
+      if (!found) return;
+      
+      let parsedParts = found.parts;
+      if (!parsedParts && found.partsJson) {
+        try { parsedParts = JSON.parse(found.partsJson); } catch (e) {}
+      }
+
+      if (found.data) {
+        documentParts = [JSON.parse(JSON.stringify(found.data))];
+      } else if (parsedParts) {
+        documentParts = JSON.parse(JSON.stringify(parsedParts));
+      }
+      hideMessage();
+      rebuildDocumentView();
+    }
+
+    window.renderVaultList = function() {
+      const container = document.getElementById('vaultListContainer');
+      if (!container) return;
+      const items = getVaultItems();
+      container.innerHTML = '';
+
+      items.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'flex flex-wrap items-center justify-between gap-2 bg-white p-2.5 rounded-lg border border-amber-200 text-xs';
+        div.innerHTML = `
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded font-bold ${item.isDefault ? 'bg-blue-100 text-blue-800' : 'bg-emerald-100 text-emerald-800'}">
+              ${item.isDefault ? 'نموذج أساسي' : '☁️ سحابي'}
+            </span>
+            <span class="font-bold text-slate-800">${item.title}</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="loadVaultItemToView('${item.id}')" class="px-2.5 py-1 bg-blue-800 hover:bg-blue-900 text-white rounded font-bold cursor-pointer">
+              عرض في الجدول
+            </button>
+            <button type="button" onclick="copyVaultItemJson('${item.id}', this)" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 rounded font-bold cursor-pointer">
+              نسخ JSON
+            </button>
+            ${!item.isDefault ? `<button type="button" onclick="deleteFromVault('${item.id}')" class="px-2 py-1 bg-red-50 hover:bg-red-100 text-red-700 rounded font-bold cursor-pointer" title="حذف من السحابة">✕</button>` : ''}
+          </div>
+        `;
+        container.appendChild(div);
+      });
+    };
+
+    function loadSample(key) {
+      const data = sampleData[key];
+      if (!data) return;
+      document.getElementById('jsonInput').value = JSON.stringify(data, null, 2);
+      hideMessage();
+      documentParts = [JSON.parse(JSON.stringify(data))];
+      rebuildDocumentView();
+    }
+
+    function renderFromJson(append = false) {
+      const raw = document.getElementById('jsonInput').value.trim();
+      if (!raw) {
+        showMessage('يرجى لصق كود المصفوفة في الصندوق أولاً.');
+        return;
+      }
+
+      try {
+        let cleaned = raw.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
+        const firstBrace = cleaned.indexOf('{');
+        const lastBrace = cleaned.lastIndexOf('}');
+        if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+          cleaned = cleaned.substring(firstBrace, lastBrace + 1);
+        }
+
+        const newData = JSON.parse(cleaned);
+
+        if (!newData.words || !Array.isArray(newData.words)) {
+          throw new Error('تنسيق المصفوفة غير مكتمل.');
+        }
+
+        hideMessage();
+
+        if (append && documentParts.length > 0) {
+          documentParts.push(newData);
+        } else {
+          documentParts = [newData];
+        }
+
+        document.getElementById('jsonInput').value = '';
+        rebuildDocumentView();
+      } catch (err) {
+        showMessage('تعذر قراءة المصفوفة! تأكد من نسخ الكود كاملاً وبشكل صحيح (يبدأ بـ { وينتهي بـ }).');
+      }
+    }
+
+    function movePart(index, direction) {
+      const targetIndex = index + direction;
+      if (targetIndex < 0 || targetIndex >= documentParts.length) return;
+      const temp = documentParts[index];
+      documentParts[index] = documentParts[targetIndex];
+      documentParts[targetIndex] = temp;
+      rebuildDocumentView();
+    }
+
+    function removePart(index) {
+      documentParts.splice(index, 1);
+      if (documentParts.length === 0) {
+        loadSample('saff');
+        return;
+      }
+      rebuildDocumentView();
+    }
+
+    function updatePartsManagerUI() {
+      const box = document.getElementById('partsManagerBox');
+      const container = document.getElementById('partsListContainer');
+      const badge = document.getElementById('partsCountBadge');
+
+      if (documentParts.length <= 1) {
+        box.classList.add('hidden');
+        return;
+      }
+
+      box.classList.remove('hidden');
+      badge.textContent = `${documentParts.length} أجزاء مدمجة`;
+      container.innerHTML = '';
+
+      documentParts.forEach((part, idx) => {
+        const cleanSnippet = (part.ayah || '').replace(/[﴿﴾]/g, '').trim().slice(0, 45) + '...';
+        const div = document.createElement('div');
+        div.className = 'flex items-center justify-between bg-white p-2.5 rounded-lg border border-slate-200 text-xs';
+        div.innerHTML = `
+          <div class="flex items-center gap-2 overflow-hidden">
+            <span class="bg-slate-800 text-white font-bold px-2 py-0.5 rounded text-[11px] shrink-0">جزء ${idx + 1}</span>
+            <span class="font-bold text-blue-900 shrink-0">${part.reference || 'مقطع'}</span>
+            <span class="font-quran text-slate-600 truncate text-sm">${cleanSnippet}</span>
+          </div>
+          <div class="flex items-center gap-1 shrink-0 mr-2">
+            <button type="button" onclick="movePart(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="px-2 py-1 bg-slate-100 hover:bg-slate-200 disabled:opacity-30 rounded font-bold cursor-pointer" title="تقديم لأعلى">▲</button>
+            <button type="button" onclick="movePart(${idx}, 1)" ${idx === documentParts.length - 1 ? 'disabled' : ''} class="px-2 py-1 bg-slate-100 hover:bg-slate-200 disabled:opacity-30 rounded font-bold cursor-pointer" title="تأخير لأسفل">▼</button>
+            <button type="button" onclick="removePart(${idx})" class="px-2 py-1 bg-red-50 hover:bg-red-100 text-red-700 rounded font-bold cursor-pointer" title="حذف هذا الجزء">✕</button>
+          </div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function rebuildDocumentView() {
+      updatePartsManagerUI();
+
+      const mergedAyah = documentParts
+        .map(p => (p.ayah || '').replace(/[﴿﴾]/g, '').trim())
+        .filter(Boolean)
+        .join(' ۝ ');
+
+      const uniqueRefs = [];
+      documentParts.forEach(p => {
+        const ref = (p.reference || '').replace(/\s*\(الجزء.*?\)/g, '').trim();
+        if (ref && !uniqueRefs.includes(ref)) uniqueRefs.push(ref);
+      });
+      const mergedRef = uniqueRefs.join(' | ') || 'آية كريمة';
+
+      document.getElementById('displayAyah').textContent = `﴿${mergedAyah}﴾`;
+      document.getElementById('displayReference').textContent = mergedRef;
+
+      const wordsBody = document.getElementById('wordsTableBody');
+      wordsBody.innerHTML = '';
+
+      documentParts.forEach((part, partIdx) => {
+        if (documentParts.length > 1) {
+          const headerTr = document.createElement('tr');
+          headerTr.className = 'bg-blue-50/90 border-y border-blue-200';
+          headerTr.innerHTML = `
+            <td colspan="2" class="px-4 py-2 text-xs font-bold text-blue-900">
+              الجزء (${partIdx + 1}): ${part.reference || ''} — <span class="font-quran text-sm text-slate-700">${(part.ayah || '').replace(/[﴿﴾]/g, '')}</span>
+            </td>
+          `;
+          wordsBody.appendChild(headerTr);
+        }
+
+        (part.words || []).forEach((item, index) => {
+          const rowBg = index % 2 === 0 ? 'bg-white' : 'bg-slate-50/70';
+          const colorClass = colorClasses[item.type] || 'text-emerald-700';
+          
+          const formattedIrab = (item.irab || '')
+            .split('\n')
+            .map(line => line.replace(/^(\([^)]+\):?)/, '<span class="font-bold text-slate-900">$1</span>'))
+            .join('<br>');
+
+          const tr = document.createElement('tr');
+          tr.className = `${rowBg} hover:bg-slate-100/80 transition-colors`;
+          tr.innerHTML = `
+            <td class="p-4 font-quran font-bold ${colorClass} text-xl sm:text-2xl align-top">${item.word}</td>
+            <td class="p-4 text-slate-700 leading-relaxed">${formattedIrab}</td>
+          `;
+          wordsBody.appendChild(tr);
+        });
+      });
+
+      const sentencesBody = document.getElementById('sentencesTableBody');
+      sentencesBody.innerHTML = '';
+
+      documentParts.forEach((part, partIdx) => {
+        if (part.sentences && Array.isArray(part.sentences) && part.sentences.length > 0) {
+          if (documentParts.length > 1) {
+            const headerTr = document.createElement('tr');
+            headerTr.className = 'bg-teal-50/90 border-y border-teal-200';
+            headerTr.innerHTML = `
+              <td colspan="2" class="px-4 py-2 text-xs font-bold text-teal-900">
+                جمل الجزء (${partIdx + 1}): ${part.reference || ''}
+              </td>
+            `;
+            sentencesBody.appendChild(headerTr);
+          }
+
+          part.sentences.forEach((item, index) => {
+            const rowBg = index % 2 === 0 ? 'bg-white' : 'bg-slate-50/70';
+            const tr = document.createElement('tr');
+            tr.className = `${rowBg} hover:bg-slate-100/80 transition-colors`;
+            tr.innerHTML = `
+              <td class="p-4 font-quran font-bold text-teal-800 text-lg sm:text-xl align-top">${item.sentence}</td>
+              <td class="p-4 text-slate-700 leading-relaxed">${item.irab}</td>
+            `;
+            sentencesBody.appendChild(tr);
+          });
+        }
+      });
+    }
+
+    document.addEventListener('click', (e) => {
+      const dropdown = document.getElementById('searchResultsDropdown');
+      const input = document.getElementById('ayahSearchInput');
+      if (dropdown && input && !dropdown.contains(e.target) && e.target !== input) {
+        dropdown.classList.add('hidden');
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSample('saff');
+    });
+  </script>
+</body>
+</html>
