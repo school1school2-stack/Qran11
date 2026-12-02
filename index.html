@@ -104,6 +104,7 @@
 
           <div class="flex flex-wrap items-center gap-2 text-xs text-slate-600">
             <span>أمثلة جاهزة:</span>
+            <button type="button" onclick="loadSample('kursi')" class="px-2.5 py-1.5 bg-emerald-50 border border-emerald-300 text-emerald-900 rounded-lg hover:bg-emerald-100 font-bold cursor-pointer">آية الكرسي</button>
             <button type="button" onclick="loadSample('saff')" class="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg hover:bg-blue-50 font-medium cursor-pointer">الصف: 4</button>
             <button type="button" onclick="loadSample('ikhlas')" class="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg hover:bg-blue-50 font-medium cursor-pointer">الإخلاص: 1</button>
             <button type="button" onclick="toggleSavedTemplatesModal()" class="px-3 py-1.5 bg-amber-100 border border-amber-300 text-amber-900 rounded-lg hover:bg-amber-200 font-bold cursor-pointer flex items-center gap-1">
@@ -206,7 +207,7 @@
     </div>
   </div>
 
-  <!-- Firebase Cloud Firestore SDK (Direct Connection) -->
+  <!-- Firebase Cloud Firestore SDK + REST Fallback -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
@@ -225,8 +226,7 @@
     const db = getFirestore(app);
     const appId = 'qran1-63861';
 
-    window.cloudVaultItems = [];
-    window.cloudReady = false;
+    window.sdkLoaded = true;
 
     function initCloudSync() {
       const badge = document.getElementById('cloudStatusBadge');
@@ -273,24 +273,166 @@
     initCloudSync();
   </script>
 
-  <!-- المنطق البرمجي للتطبيق -->
+  <!-- المنطق البرمجي للتطبيق + اتصال REST الاحتياطي للسحابة -->
   <script>
     let searchTimeout = null;
     let documentParts = [];
     let collectedAyahs = [];
+    window.cloudVaultItems = window.cloudVaultItems || [];
 
-    // التحقق مما إذا كانت الصفحة مفتوحة كملف محلي على الهاتف/الحاسوب
-    if (window.location.protocol === 'content:' || window.location.protocol === 'file:') {
-      const warnBox = document.getElementById('localFileWarning');
-      if (warnBox) warnBox.classList.remove('hidden');
+    const FIRESTORE_REST_BASE = "https://firestore.googleapis.com/v1/projects/qran1-63861/databases/(default)/documents/artifacts/qran1-63861/public/data/saved_irab_matrices";
+
+    async function fetchCloudViaRest() {
       const badge = document.getElementById('cloudStatusBadge');
-      if (badge) {
-        badge.textContent = 'متوقف (ملف محلي)';
-        badge.className = 'text-[11px] bg-amber-200 text-amber-900 font-bold px-2 py-0.5 rounded-full';
+      try {
+        const res = await fetch(FIRESTORE_REST_BASE);
+        const data = await res.json();
+        if (data.error) {
+          if (badge) {
+            badge.textContent = `خطأ سحابي: ${data.error.status || data.error.message}`;
+            badge.className = 'text-[11px] bg-red-100 text-red-800 font-bold px-2 py-0.5 rounded-full';
+          }
+          return;
+        }
+        const items = (data.documents || []).map(doc => {
+          const id = doc.name.split('/').pop();
+          const fields = doc.fields || {};
+          return {
+            id,
+            title: fields.title ? fields.title.stringValue : 'مصفوفة محفوظة',
+            isDefault: false,
+            partsJson: fields.partsJson ? fields.partsJson.stringValue : '[]',
+            createdAt: fields.createdAt ? Number(fields.createdAt.integerValue || fields.createdAt.doubleValue || 0) : 0
+          };
+        });
+        items.sort((a, b) => b.createdAt - a.createdAt);
+        window.cloudVaultItems = items;
+        if (badge) {
+          badge.textContent = `متصل بالسحابة (${items.length} محفوظات)`;
+          badge.className = 'text-[11px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full';
+        }
+        if (typeof window.renderVaultList === 'function') {
+          window.renderVaultList();
+        }
+      } catch (e) {
+        if (badge) {
+          badge.textContent = 'تعذر الوصول للإنترنت/السحابة';
+          badge.className = 'text-[11px] bg-red-100 text-red-800 font-bold px-2 py-0.5 rounded-full';
+        }
       }
     }
 
+    async function saveCloudViaRest(itemPayload) {
+      const body = {
+        fields: {
+          title: { stringValue: String(itemPayload.title) },
+          isDefault: { booleanValue: false },
+          partsJson: { stringValue: String(itemPayload.partsJson) },
+          createdAt: { integerValue: String(Date.now()) }
+        }
+      };
+      const res = await fetch(FIRESTORE_REST_BASE, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        throw new Error(data.error ? `${data.error.status}: ${data.error.message}` : 'فشل الحفظ عبر الشبكة');
+      }
+      await fetchCloudViaRest();
+    }
+
+    async function deleteCloudViaRest(docId) {
+      const res = await fetch(`${FIRESTORE_REST_BASE}/${docId}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('فشل الحذف');
+      await fetchCloudViaRest();
+    }
+
+    setTimeout(() => {
+      if (!window.sdkLoaded) {
+        fetchCloudViaRest();
+      }
+    }, 1500);
+
+    const ayatulKursiData = {
+      ayah: "الله لا إله إلا هو الحي القيوم ۚ لا تأخذه سنة ولا نوم ۚ له ما في السماوات وما في الأرض ۗ من ذا الذي يشفع عنده إلا بإذنه ۚ يعلم ما بين أيديهم وما خلفهم ۖ ولا يحيطون بشيء من علمه إلا بما شاء ۚ وسع كرسيه السماوات والأرض ۖ ولا يئوده حفظهما ۚ وهو العلي العظيم",
+      reference: "سورة البقرة - آية 255 (آية الكرسي كاملة - إعراب جامع ملون للأوجه)",
+      words: [
+        { word: "اللهُ", type: "noun", irab: "لفظ الجلالة، مبتدأ مرفوع وعلامة رفعه الضمة الظاهرة على آخره." },
+        { word: "لا", type: "particle", irab: "نافية للجنس تعمل عمل (إنّ)، مبنية على السكون لا محل لها من الإعراب." },
+        { word: "إلهَ", type: "noun", irab: "اسم (لا) النافية للجنس مبني على الفتح في محل نصب، وخبرها محذوف وجوباً تقديره (موجودٌ) أو (بحقٍّ)." },
+        { word: "إلا", type: "particle", irab: "حرف استثناء ملغى (أداة حصر) مبني على السكون لا محل له من الإعراب." },
+        { word: "هوَ", type: "pronoun", irab: "ضمير منفصل مبني على الفتح؛ وله أوجه:\n<span style='color:#0284c7;font-weight:bold;'>1. في محل رفع بدل من الضمير المستتر في خبر (لا) المحذوف (عند البصريين والجمهور).</span>\n<span style='color:#059669;font-weight:bold;'>2. في محل رفع بدل من محل (لا واسمها) لأنهما في موضع رفع بالابتداء (عند سيبويه).</span>\n<span style='color:#7c3aed;font-weight:bold;'>3. في محل رفع خبر (لا) النافية للجنس (عند الكوفيين والزجاج).</span>" },
+        { word: "الحيُّ", type: "noun", irab: "مرفوع وعلامة رفعه الضمة الظاهرة؛ وله أوجه:\n<span style='color:#0284c7;font-weight:bold;'>1. خبر أول للمبتدأ (الله) (وجملة لا إله إلا هو خبر ثانٍ، أو العكس).</span>\n<span style='color:#059669;font-weight:bold;'>2. نعت (صفة) للفظ الجلالة (الله) مرفوع بالضمة (عند الأخفش).</span>\n<span style='color:#7c3aed;font-weight:bold;'>3. بدل من الضمير المنفصل (هوَ) على الموضع.</span>\n<span style='color:#d97706;font-weight:bold;'>4. خبر لمبتدأ محذوف تقديره (هو الحيُّ).</span>" },
+        { word: "القيومُ", type: "noun", irab: "مرفوع وعلامة رفعه الضمة الظاهرة؛ وله أوجه:\n<span style='color:#0284c7;font-weight:bold;'>1. خبر ثانٍ (أو ثالث) للمبتدأ (الله).</span>\n<span style='color:#059669;font-weight:bold;'>2. نعت ثانٍ للفظ الجلالة، أو نعت لـ (الحيُّ).</span>\n<span style='color:#7c3aed;font-weight:bold;'>3. خبر لمبتدأ محذوف تقديره (هو القيومُ).</span>" },
+        { word: "لا", type: "particle", irab: "حرف نفي مبني على السكون لا محل له من الإعراب." },
+        { word: "تأخذُهُ", type: "verb", irab: "(تأخذُ): فعل مضارع مرفوع لتجرده من الناصب والجازم وعلامة رفعه الضمة الظاهرة.\n(الهاء): ضمير متصل مبني على الضم في محل نصب مفعول به مقدم." },
+        { word: "سِنةٌ", type: "noun", irab: "فاعل مؤخر مرفوع وعلامة رفعه الضمة الظاهرة على آخره." },
+        { word: "ولا", type: "particle", irab: "(الواو): حرف عطف مبني على الفتح لا محل له من الإعراب.\n(لا): حرف نفي لتأكيد النفي (زائدة لتوكيد النفي بعد النفي) مبنية على السكون لا محل لها من الإعراب." },
+        { word: "نومٌ", type: "noun", irab: "اسم معطوف على (سِنةٌ) مرفوع وعلامة رفعه الضمة الظاهرة على آخره." },
+        { word: "لهُ", type: "particle", irab: "(اللام): حرف جر مبني على الفتح لا محل له من الإعراب.\n(الهاء): ضمير متصل مبني على الضم في محل جر بحرف الجر، والجار والمجرور متعلقان بمحذوف خبر مقدم تقديره (كائنٌ أو مستقرٌّ)." },
+        { word: "ما", type: "pronoun", irab: "له وجهان:\n<span style='color:#0284c7;font-weight:bold;'>1. اسم موصول بمعنى (الذي) مبني على السكون في محل رفع مبتدأ مؤخر (وهو الأرجح).</span>\n<span style='color:#059669;font-weight:bold;'>2. نكرة موصوفة بمعنى (شيءٌ) مبنية على السكون في محل رفع مبتدأ مؤخر.</span>" },
+        { word: "في", type: "particle", irab: "حرف جر مبني على السكون لا محل له من الإعراب." },
+        { word: "السماواتِ", type: "noun", irab: "اسم مجرور بحرف الجر (في) وعلامة جره الكسرة الظاهرة؛ والجار والمجرور متعلقان بمحذوف صلة الموصول تقديره (استقرَّ)، أو بمحذوف صفة إن جُعلت (ما) نكرة موصوفة." },
+        { word: "وما", type: "pronoun", irab: "(الواو): حرف عطف مبني على الفتح.\n(ما): اسم موصول (أو نكرة موصوفة) مبني على السكون في محل رفع معطوف على (ما) الأولى." },
+        { word: "في", type: "particle", irab: "حرف جر مبني على السكون لا محل له من الإعراب." },
+        { word: "الأرضِ", type: "noun", irab: "اسم مجرور بحرف الجر (في) وعلامة جره الكسرة الظاهرة، والجار والمجرور متعلقان بمحذوف صلة الموصول الثاني (أو صفته)." },
+        { word: "مَنْ", type: "pronoun", irab: "اسم استفهام متضمن معنى النفي والإنكار مبني على السكون في محل رفع مبتدأ (ويجوز عند بعضهم أن يكون في محل رفع خبر مقدم إذا جُعل (ذا) مبتدأ)." },
+        { word: "ذا", type: "pronoun", irab: "له وجهان مشهوران:\n<span style='color:#0284c7;font-weight:bold;'>1. اسم إشارة مبني على السكون في محل رفع خبر المبتدأ (مَنْ).</span>\n<span style='color:#059669;font-weight:bold;'>2. اسم موصول بمعنى (الذي) مبني على السكون في محل رفع خبر المبتدأ (مَنْ) (على مذهب الكوفيين وابن مالك في مجيء ذا موصولة بعد مَنْ الاستفهامية).</span>" },
+        { word: "الذي", type: "pronoun", irab: "اسم موصول مبني على السكون؛ وله أوجه بحسب إعراب (ذا):\n<span style='color:#0284c7;font-weight:bold;'>1. في محل رفع بدل كل من كل من اسم الإشارة (ذا).</span>\n<span style='color:#059669;font-weight:bold;'>2. في محل رفع نعت (صفة) لاسم الإشارة (ذا).</span>\n<span style='color:#7c3aed;font-weight:bold;'>3. في محل رفع خبر ثانٍ أو عطف بيان.</span>\n<span style='color:#d97706;font-weight:bold;'>4. في محل رفع خبر لمبتدأ محذوف تقديره (هو الذي) إذا أُعربت (مَنْ ذا) كلمة واحدة مركبة.</span>" },
+        { word: "يشفعُ", type: "verb", irab: "فعل مضارع مرفوع لتجرده من الناصب والجازم وعلامة رفعه الضمة الظاهرة، والفاعل ضمير مستتر جوازاً تقديره (هو) يعود على (الذي)." },
+        { word: "عندَهُ", type: "noun", irab: "(عندَ): ظرف مكان منصوب وعلامة نصبه الفتحة الظاهرة متعلق بالفعل (يشفعُ)، وهو مضاف.\n(الهاء): ضمير متصل مبني على الضم في محل جر مضاف إليه." },
+        { word: "إلا", type: "particle", irab: "حرف استثناء ملغى (أداة حصر) مبني على السكون لا محل له من الإعراب." },
+        { word: "بإذنِهِ", type: "noun", irab: "(الباء): حرف جر (للمصاحبة أو السببية) مبني على الكسر.\n(إذنِ): اسم مجرور بحرف الجر وعلامة جره الكسرة الظاهرة، وهو مضاف.\n(الهاء): ضمير متصل مبني على الكسر في محل جر مضاف إليه.\nوالجار والمجرور (بإذنه) لهما وجهان:\n<span style='color:#0284c7;font-weight:bold;'>1. متعلقان بمحذوف حال من فاعل (يشفعُ) المستتر، أي: (إلا مأذوناً له).</span>\n<span style='color:#059669;font-weight:bold;'>2. متعلقان بالفعل (يشفعُ) مباشرةً على تضمينه معنى يتعدى بالباء.</span>" },
+        { word: "يعلمُ", type: "verb", irab: "فعل مضارع مرفوع لتجرده من الناصب والجازم وعلامة رفعه الضمة الظاهرة، والفاعل ضمير مستتر جوازاً تقديره (هو)." },
+        { word: "ما", type: "pronoun", irab: "اسم موصول بمعنى (الذي) مبني على السكون في محل نصب مفعول به للفعل (يعلمُ) (ويجوز أن تكون نكرة موصوفة في محل نصب مفعول به)." },
+        { word: "بينَ", type: "noun", irab: "ظرف مكان منصوب وعلامة نصبه الفتحة الظاهرة متعلق بمحذوف صلة الموصول تقديره (استقرَّ أو كائنٌ)، وهو مضاف." },
+        { word: "أيديهِمْ", type: "noun", irab: "(أيدي): مضاف إليه مجرور وعلامة جره الكسرة المقدرة على الياء منع من ظهورها الثقل، وهو مضاف.\n(هم): ضمير متصل مبني على السكون في محل جر مضاف إليه." },
+        { word: "وما", type: "pronoun", irab: "(الواو): حرف عطف مبني على الفتح.\n(ما): اسم موصول (أو نكرة موصوفة) مبني على السكون في محل نصب معطوف على (ما) السابقة." },
+        { word: "خلفَهُمْ", type: "noun", irab: "(خلفَ): ظرف مكان منصوب وعلامة نصبه الفتحة الظاهرة متعلق بمحذوف صلة الموصول الثاني، وهو مضاف.\n(هم): ضمير متصل مبني على السكون في محل جر مضاف إليه." },
+        { word: "ولا", type: "particle", irab: "(الواو): حرف عطف (أو استئناف) مبني على الفتح لا محل له من الإعراب.\n(لا): حرف نفي مبني على السكون لا محل له من الإعراب." },
+        { word: "يحيطونَ", type: "verb", irab: "فعل مضارع مرفوع لتجرده من الناصب والجازم وعلامة رفعه ثبوت النون؛ لأنه من الأفعال الخمسة، و(واو الجماعة) ضمير متصل مبني على السكون في محل رفع فاعل." },
+        { word: "بشيءٍ", type: "noun", irab: "(الباء): حرف جر مبني على الكسر.\n(شيءٍ): اسم مجرور بحرف الجر وعلامة جره الكسرة الظاهرة، والجار والمجرور متعلقان بالفعل (يحيطونَ)." },
+        { word: "من", type: "particle", irab: "حرف جر (للتبعيض أو لبيان الجنس) مبني على السكون لا محل له من الإعراب." },
+        { word: "علمِهِ", type: "noun", irab: "(علمِ): اسم مجرور بحرف الجر (من) وعلامة جره الكسرة الظاهرة، وهو مضاف.\n(الهاء): ضمير متصل مبني على الكسر في محل جر مضاف إليه.\nوالجار والمجرور (من علمهِ) لهما وجهان:\n<span style='color:#0284c7;font-weight:bold;'>1. متعلقان بمحذوف نعت لـ (شيءٍ) تقديره (كائنٍ من علمه).</span>\n<span style='color:#059669;font-weight:bold;'>2. متعلقان بمحذوف حال من (شيءٍ) إذا أُعرب المستثنى بعده بدلاً.</span>" },
+        { word: "إلا", type: "particle", irab: "حرف استثناء ملغى (أداة حصر) مبني على السكون لا محل له من الإعراب (أو حرف استثناء في الاستثناء المفرّغ)." },
+        { word: "بما", type: "pronoun", irab: "(الباء): حرف جر مبني على الكسر.\n(ما): اسم موصول بمعنى (الذي) (أو مصدرية، أو نكرة موصوفة) مبني على السكون في محل جر بحرف الجر.\nوالجار والمجرور (بما) لهما وجهان:\n<span style='color:#0284c7;font-weight:bold;'>1. بدل بعض من كل (أو بدل اشتمال) من (بشيءٍ) بإعادة حرف الجر (وهو الأوجه).</span>\n<span style='color:#059669;font-weight:bold;'>2. متعلقان بفعل محذوف دلَّ عليه ما قبله تقديره (يحيطون بما شاء).</span>" },
+        { word: "شاءَ", type: "verb", irab: "فعل ماضٍ مبني على الفتح الظاهر على آخره، والفاعل ضمير مستتر جوازاً تقديره (هو) يعود على الله تعالى، والعائد محذوف تقديره (شاءهُ)." },
+        { word: "وسعَ", type: "verb", irab: "فعل ماضٍ مبني على الفتح الظاهر على آخره." },
+        { word: "كرسيُّهُ", type: "noun", irab: "(كرسيُّ): فاعل مرفوع وعلامة رفعه الضمة الظاهرة على آخره، وهو مضاف.\n(الهاء): ضمير متصل مبني على الضم في محل جر مضاف إليه." },
+        { word: "السماواتِ", type: "noun", irab: "مفعول به منصوب وعلامة نصبه الكسرة الظاهرة على آخره نيابةً عن الفتحة؛ لأنه جمع مؤنث سالم (أو منصوب على السعة بتضمين وسع معنى شمل)." },
+        { word: "والأرضَ", type: "noun", irab: "(الواو): حرف عطف مبني على الفتح لا محل له من الإعراب.\n(الأرضَ): اسم معطوف على (السماواتِ) منصوب على المحل وعلامة نصبه الفتحة الظاهرة على آخره." },
+        { word: "ولا", type: "particle", irab: "(الواو): حرف عطف (أو استئناف) مبني على الفتح لا محل له من الإعراب.\n(لا): حرف نفي مبني على السكون لا محل له من الإعراب." },
+        { word: "يئودُهُ", type: "verb", irab: "(يئودُ): فعل مضارع مرفوع لتجرده من الناصب والجازم وعلامة رفعه الضمة الظاهرة على آخره.\n(الهاء): ضمير متصل مبني على الضم في محل نصب مفعول به مقدم." },
+        { word: "حفظُهُما", type: "noun", irab: "(حفظُ): فاعل مؤخر مرفوع وعلامة رفعه الضمة الظاهرة على آخره، وهو مضاف.\n(هما): ضمير متصل مبني على السكون في محل جر مضاف إليه (من إضافة المصدر إلى مفعوله؛ أي: أن يحفظهما)." },
+        { word: "وهوَ", type: "pronoun", irab: "(الواو): حرف استئناف (أو عطف) مبني على الفتح لا محل له من الإعراب.\n(هوَ): ضمير رفع منفصل مبني على الفتح في محل رفع مبتدأ." },
+        { word: "العليُّ", type: "noun", irab: "خبر أول للمبتدأ (هوَ) مرفوع وعلامة رفعه الضمة الظاهرة على آخره." },
+        { word: "العظيمُ", type: "noun", irab: "مرفوع وعلامة رفعه الضمة الظاهرة على آخره؛ وله وجهان:\n<span style='color:#0284c7;font-weight:bold;'>1. خبر ثانٍ للمبتدأ (هوَ).</span>\n<span style='color:#059669;font-weight:bold;'>2. نعت (صفة) لـ (العليُّ) مرفوع وعلامة رفعه الضمة الظاهرة.</span>" }
+      ],
+      sentences: [
+        { sentence: "(الله لا إله إلا هو الحي القيوم)", irab: "جملة اسمية كبرى ابتدائية لا محل لها من الإعراب." },
+        { sentence: "(لا إله إلا هو)", irab: "جملة اسمية صغرى في محل رفع خبر أول للمبتدأ (الله)؛ أو في محل رفع خبر ثانٍ إذا قُدِّم (الحيُّ) خبراً أول." },
+        { sentence: "(لا تأخذه سنة ولا نوم)", irab: "لها وجهان:\n<span style='color:#0284c7;font-weight:bold;'>1. جملة فعلية استئنافية لا محل لها من الإعراب (لبيان قيوميته وتنزيهه).</span>\n<span style='color:#059669;font-weight:bold;'>2. جملة فعلية في محل رفع خبر ثانٍ (أو ثالث) للمبتدأ (الله).</span>" },
+        { sentence: "(له ما في السماوات وما في الأرض)", irab: "لها وجهان:\n<span style='color:#0284c7;font-weight:bold;'>1. جملة اسمية استئنافية لا محل لها من الإعراب.</span>\n<span style='color:#059669;font-weight:bold;'>2. جملة اسمية في محل رفع خبر آخر للمبتدأ (الله).</span>" },
+        { sentence: "(من ذا الذي يشفع عنده إلا بإذنه)", irab: "جملة اسمية استئنافية لا محل لها من الإعراب (جاءت لتأكيد انفراده بالملك والسلطان)." },
+        { sentence: "(يشفع عنده إلا بإذنه)", irab: "جملة فعلية صلة الموصول (الذي) لا محل لها من الإعراب." },
+        { sentence: "(يعلم ما بين أيديهم وما خلفهم)", irab: "لها وجهان:\n<span style='color:#0284c7;font-weight:bold;'>1. جملة فعلية استئنافية لا محل لها من الإعراب (تعليل لنفي الشفاعة إلا بإذنه).</span>\n<span style='color:#059669;font-weight:bold;'>2. جملة فعلية في محل رفع خبر آخر للمبتدأ (الله).</span>" },
+        { sentence: "(ولا يحيطون بشيء من علمه إلا بما شاء)", irab: "جملة فعلية معطوفة على جملة (يعلم...) لا محل لها من الإعراب (أو في محل رفع إن عُطفت على الخبر)." },
+        { sentence: "(شاء)", irab: "جملة فعلية صلة الموصول (ما) لا محل لها من الإعراب (وإن جُعلت ما مصدرية فهي معها في تأويل مصدر مجرور)." },
+        { sentence: "(وسع كرسيه السماوات والأرض)", irab: "لها وجهان:\n<span style='color:#0284c7;font-weight:bold;'>1. جملة فعلية استئنافية لا محل لها من الإعراب (وهو الأشهر).</span>\n<span style='color:#059669;font-weight:bold;'>2. جملة فعلية في محل رفع خبر آخر للمبتدأ (الله).</span>" },
+        { sentence: "(ولا يئوده حفظهما)", irab: "جملة فعلية معطوفة على جملة (وسع كرسيه...) تأخذ حكمها (لا محل لها من الإعراب)." },
+        { sentence: "(وهو العلي العظيم)", irab: "جملة اسمية استئنافية (تذييلية مقررة لمضمون ما سبق) لا محل لها من الإعراب." }
+      ]
+    };
+
     const defaultTemplates = [
+      {
+        id: 'tpl_kursi',
+        title: 'آية الكرسي كاملة - إعراب جامع ملون للأوجه (البقرة: 255)',
+        isDefault: true,
+        data: ayatulKursiData
+      },
       {
         id: 'tpl_standard',
         title: 'المصفوفة النموذجية القياسية (سورة الصف: 4)',
@@ -330,7 +472,8 @@
     };
 
     const sampleData = {
-      saff: defaultTemplates[0].data,
+      kursi: ayatulKursiData,
+      saff: defaultTemplates[1].data,
       ikhlas: {
         ayah: "قُلْ هُوَ ٱللَّهُ أَحَدٌ",
         reference: "سورة الإخلاص - الآية 1",
@@ -489,10 +632,6 @@
     }
 
     async function saveCurrentToVault() {
-      if (typeof window.saveToCloudFirestore !== 'function') {
-        showMessage('الاتصال بالسحابة معطل لأنك تفتح الصفحة كملف محلي من الهاتف. ارفع الصفحة على رابط ويب (https://...) لتعمل السحابة.');
-        return;
-      }
       if (!documentParts || documentParts.length === 0) {
         showMessage('لا يوجد مستند معروض حالياً لحفظه.');
         return;
@@ -510,7 +649,11 @@
       };
 
       try {
-        await window.saveToCloudFirestore(newItem);
+        if (typeof window.saveToCloudFirestore === 'function') {
+          await window.saveToCloudFirestore(newItem);
+        } else {
+          await saveCloudViaRest(newItem);
+        }
         hideMessage();
         btn.innerHTML = '<span>✅</span><span>تم الحفظ في السحابة!</span>';
         setTimeout(() => {
@@ -525,9 +668,12 @@
     }
 
     async function deleteFromVault(id) {
-      if (typeof window.deleteFromCloudFirestore !== 'function') return;
       try {
-        await window.deleteFromCloudFirestore(id);
+        if (typeof window.deleteFromCloudFirestore === 'function') {
+          await window.deleteFromCloudFirestore(id);
+        } else {
+          await deleteCloudViaRest(id);
+        }
       } catch (e) {
         showMessage('تعذر حذف العنصر من السحابة.');
       }
@@ -677,6 +823,8 @@
       const container = document.getElementById('partsListContainer');
       const badge = document.getElementById('partsCountBadge');
 
+      if (!box || !container || !badge) return;
+
       if (documentParts.length <= 1) {
         box.classList.add('hidden');
         return;
@@ -721,71 +869,77 @@
       });
       const mergedRef = uniqueRefs.join(' | ') || 'آية كريمة';
 
-      document.getElementById('displayAyah').textContent = `﴿${mergedAyah}﴾`;
-      document.getElementById('displayReference').textContent = mergedRef;
+      const displayAyahEl = document.getElementById('displayAyah');
+      const displayRefEl = document.getElementById('displayReference');
+      if (displayAyahEl) displayAyahEl.textContent = `﴿${mergedAyah}﴾`;
+      if (displayRefEl) displayRefEl.textContent = mergedRef;
 
       const wordsBody = document.getElementById('wordsTableBody');
-      wordsBody.innerHTML = '';
+      if (wordsBody) {
+        wordsBody.innerHTML = '';
 
-      documentParts.forEach((part, partIdx) => {
-        if (documentParts.length > 1) {
-          const headerTr = document.createElement('tr');
-          headerTr.className = 'bg-blue-50/90 border-y border-blue-200';
-          headerTr.innerHTML = `
-            <td colspan="2" class="px-4 py-2 text-xs font-bold text-blue-900">
-              الجزء (${partIdx + 1}): ${part.reference || ''} — <span class="font-quran text-sm text-slate-700">${(part.ayah || '').replace(/[﴿﴾]/g, '')}</span>
-            </td>
-          `;
-          wordsBody.appendChild(headerTr);
-        }
-
-        (part.words || []).forEach((item, index) => {
-          const rowBg = index % 2 === 0 ? 'bg-white' : 'bg-slate-50/70';
-          const colorClass = colorClasses[item.type] || 'text-emerald-700';
-          
-          const formattedIrab = (item.irab || '')
-            .split('\n')
-            .map(line => line.replace(/^(\([^)]+\):?)/, '<span class="font-bold text-slate-900">$1</span>'))
-            .join('<br>');
-
-          const tr = document.createElement('tr');
-          tr.className = `${rowBg} hover:bg-slate-100/80 transition-colors`;
-          tr.innerHTML = `
-            <td class="p-4 font-quran font-bold ${colorClass} text-xl sm:text-2xl align-top">${item.word}</td>
-            <td class="p-4 text-slate-700 leading-relaxed">${formattedIrab}</td>
-          `;
-          wordsBody.appendChild(tr);
-        });
-      });
-
-      const sentencesBody = document.getElementById('sentencesTableBody');
-      sentencesBody.innerHTML = '';
-
-      documentParts.forEach((part, partIdx) => {
-        if (part.sentences && Array.isArray(part.sentences) && part.sentences.length > 0) {
+        documentParts.forEach((part, partIdx) => {
           if (documentParts.length > 1) {
             const headerTr = document.createElement('tr');
-            headerTr.className = 'bg-teal-50/90 border-y border-teal-200';
+            headerTr.className = 'bg-blue-50/90 border-y border-blue-200';
             headerTr.innerHTML = `
-              <td colspan="2" class="px-4 py-2 text-xs font-bold text-teal-900">
-                جمل الجزء (${partIdx + 1}): ${part.reference || ''}
+              <td colspan="2" class="px-4 py-2 text-xs font-bold text-blue-900">
+                الجزء (${partIdx + 1}): ${part.reference || ''} — <span class="font-quran text-sm text-slate-700">${(part.ayah || '').replace(/[﴿﴾]/g, '')}</span>
               </td>
             `;
-            sentencesBody.appendChild(headerTr);
+            wordsBody.appendChild(headerTr);
           }
 
-          part.sentences.forEach((item, index) => {
+          (part.words || []).forEach((item, index) => {
             const rowBg = index % 2 === 0 ? 'bg-white' : 'bg-slate-50/70';
+            const colorClass = colorClasses[item.type] || 'text-emerald-700';
+            
+            const formattedIrab = (item.irab || '')
+              .split('\n')
+              .map(line => line.replace(/^(\([^)]+\):?)/, '<span class="font-bold text-slate-900">$1</span>'))
+              .join('<br>');
+
             const tr = document.createElement('tr');
             tr.className = `${rowBg} hover:bg-slate-100/80 transition-colors`;
             tr.innerHTML = `
-              <td class="p-4 font-quran font-bold text-teal-800 text-lg sm:text-xl align-top">${item.sentence}</td>
-              <td class="p-4 text-slate-700 leading-relaxed">${item.irab}</td>
+              <td class="p-4 font-quran font-bold ${colorClass} text-xl sm:text-2xl align-top">${item.word}</td>
+              <td class="p-4 text-slate-700 leading-relaxed">${formattedIrab}</td>
             `;
-            sentencesBody.appendChild(tr);
+            wordsBody.appendChild(tr);
           });
-        }
-      });
+        });
+      }
+
+      const sentencesBody = document.getElementById('sentencesTableBody');
+      if (sentencesBody) {
+        sentencesBody.innerHTML = '';
+
+        documentParts.forEach((part, partIdx) => {
+          if (part.sentences && Array.isArray(part.sentences) && part.sentences.length > 0) {
+            if (documentParts.length > 1) {
+              const headerTr = document.createElement('tr');
+              headerTr.className = 'bg-teal-50/90 border-y border-teal-200';
+              headerTr.innerHTML = `
+                <td colspan="2" class="px-4 py-2 text-xs font-bold text-teal-900">
+                  جمل الجزء (${partIdx + 1}): ${part.reference || ''}
+                </td>
+              `;
+              sentencesBody.appendChild(headerTr);
+            }
+
+            part.sentences.forEach((item, index) => {
+              const rowBg = index % 2 === 0 ? 'bg-white' : 'bg-slate-50/70';
+              const tr = document.createElement('tr');
+              tr.className = `${rowBg} hover:bg-slate-100/80 transition-colors`;
+              tr.innerHTML = `
+                <td class="p-4 font-quran font-bold text-teal-800 text-lg sm:text-xl align-top">${item.sentence}</td>
+                <td class="p-4 text-slate-700 leading-relaxed">${item.irab}</td>
+              `;
+              sentencesBody.appendChild(tr);
+            });
+          }
+        });
+      }
     }
 
     document.addEventListener('click', (e) => {
@@ -797,6 +951,11 @@
     });
 
     window.addEventListener('DOMContentLoaded', () => {
+      const protocol = window.location.protocol;
+      if (protocol === 'file:' || protocol === 'content:') {
+        const warnBox = document.getElementById('localFileWarning');
+        if (warnBox) warnBox.classList.remove('hidden');
+      }
       loadSample('saff');
     });
   </script>
