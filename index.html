@@ -75,7 +75,7 @@
               type="text" 
               id="ayahSearchInput" 
               oninput="handleAyahSearch(this.value)"
-              placeholder="اكتب أي كلمة أو جزء من الآية (مثلاً: قل هو الله أحد، أو: الله لا إله إلا هو)..." 
+              placeholder="اكتب أي كلمة أو جزء من الآية (مثلاً: قل هو الله أحد، أو: الحمد لله رب العالمين)..." 
               class="w-full p-3.5 pr-4 rounded-xl border border-emerald-300 focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none bg-white text-slate-800 text-sm sm:text-base shadow-sm"
             >
             <div id="searchSpinner" class="hidden absolute left-3 top-3.5 text-emerald-700 text-xs font-bold">جاري البحث...</div>
@@ -101,14 +101,17 @@
           </div>
         </div>
 
-        <!-- الخطوة 2: لصق مصفوفة الإعراب -->
+        <!-- الخطوة 2: لصق مصفوفة الإعراب أو تحميل المستند الحالي للتعديل -->
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 sm:p-5 mb-6">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div class="flex items-center gap-2">
               <span class="bg-blue-800 text-white text-xs font-bold px-2.5 py-1 rounded-full">الخطوة 2</span>
-              <h2 class="font-bold text-slate-800 text-base sm:text-lg">لصق مصفوفة الإعراب (JSON)</h2>
+              <h2 class="font-bold text-slate-800 text-base sm:text-lg">محرر ومصفوفة الإعراب (JSON)</h2>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="loadCurrentDocToEditor()" class="text-xs bg-amber-100 border border-amber-300 hover:bg-amber-200 text-amber-950 font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
+                📥 جلب المعروض حالياً للتعديل
+              </button>
               <button type="button" onclick="copyJsonInput()" id="copyJsonBtn" class="text-xs bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
                 نسخ الكود
               </button>
@@ -120,30 +123,35 @@
 
           <textarea 
             id="jsonInput" 
-            rows="4" 
+            rows="5" 
             dir="ltr"
-            placeholder='الصق مصفوفة الإعراب هنا (تبدأ بـ { وتنتهي بـ })...'
+            placeholder='الصق مصفوفة الإعراب هنا أو عدّل الكود المعروض ثم اضغط "تحديث العرض وحفظ التعديلات"...'
             class="w-full p-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none font-mono text-xs sm:text-sm bg-white text-slate-800 mb-3"
           ></textarea>
 
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" onclick="renderFromJson(false)" class="bg-blue-800 hover:bg-blue-900 text-white font-bold px-5 py-2.5 rounded-xl transition-all shadow cursor-pointer text-sm sm:text-base">
-                عرض كمستند جديد
+                تحديث العرض / مستند جديد
               </button>
-              <button type="button" onclick="renderFromJson(true)" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-5 py-2.5 rounded-xl transition-all shadow cursor-pointer text-sm sm:text-base flex items-center gap-1.5" title="إضافة هذا الجزء أو الآية أسفل الأجزاء السابقة بالترتيب">
+              <button type="button" onclick="renderFromJson(true)" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-4 py-2.5 rounded-xl transition-all shadow cursor-pointer text-sm sm:text-base flex items-center gap-1.5" title="إضافة هذا الجزء أو الآية أسفل الأجزاء السابقة بالترتيب">
                 <span>+</span>
-                <span>إضافة أسفل المستند الحالي</span>
+                <span>إضافة أسفل الحالي</span>
+              </button>
+              <button type="button" onclick="saveCurrentToVault(true)" id="quickSaveBtn" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 py-2.5 rounded-xl transition-all shadow cursor-pointer text-sm sm:text-base flex items-center gap-1.5">
+                <span>💾</span>
+                <span>حفظ في السحابة</span>
               </button>
             </div>
 
             <div class="flex flex-wrap items-center gap-2 text-xs text-slate-600">
               <span>أمثلة جاهزة:</span>
-              <button type="button" onclick="loadSample('kursi')" class="px-2.5 py-1.5 bg-emerald-50 border border-emerald-300 text-emerald-900 rounded-lg hover:bg-emerald-100 font-bold cursor-pointer">آية الكرسي</button>
+              <button type="button" onclick="loadSample('fatiha')" class="px-2.5 py-1.5 bg-emerald-100 border border-emerald-400 text-emerald-950 rounded-lg hover:bg-emerald-200 font-bold cursor-pointer">سورة الفاتحة</button>
+              <button type="button" onclick="loadSample('kursi')" class="px-2.5 py-1.5 bg-white border border-slate-300 text-slate-800 rounded-lg hover:bg-blue-50 font-bold cursor-pointer">آية الكرسي</button>
               <button type="button" onclick="loadSample('ikhlas')" class="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg hover:bg-blue-50 font-medium cursor-pointer">الإخلاص: 1</button>
               <button type="button" onclick="toggleSavedTemplatesModal()" class="px-3 py-1.5 bg-amber-100 border border-amber-300 text-amber-900 rounded-lg hover:bg-amber-200 font-bold cursor-pointer flex items-center gap-1">
                 <span>☁️</span>
-                <span>خزينة السحابة والمصفوفات</span>
+                <span>خزينة السحابة والمحفوظات</span>
               </button>
             </div>
           </div>
@@ -162,7 +170,7 @@
                 <button type="button" onclick="fetchCloudViaRest()" class="bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold px-2.5 py-2 rounded-lg transition cursor-pointer" title="تحديث القائمة من السحابة">
                   🔄 تحديث
                 </button>
-                <button type="button" onclick="saveCurrentToVault()" id="saveCloudBtn" class="bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition cursor-pointer shadow-sm flex items-center gap-1.5">
+                <button type="button" onclick="saveCurrentToVault(false)" id="saveCloudBtn" class="bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition cursor-pointer shadow-sm flex items-center gap-1.5">
                   <span>☁️</span>
                   <span>حفظ المستند الحالي في السحابة</span>
                 </button>
@@ -223,8 +231,8 @@
         <div class="flex items-center gap-2.5">
           <span class="w-9 h-9 rounded-xl bg-amber-600 text-white flex items-center justify-center text-lg shadow-sm shrink-0">✨</span>
           <div>
-            <h3 class="text-xs sm:text-sm font-extrabold text-amber-950">مشاركة الآية المعربة للعرض الفاخر (للقراءة فقط)</h3>
-            <p class="text-[11px] sm:text-xs text-amber-800">يخفي أدوات التحرير ويعرض الآية وجداول إعرابها بتصميم ملكي أنيق للزوار.</p>
+            <h3 class="text-xs sm:text-sm font-extrabold text-amber-950">مشاركة السورة أو الآية للعرض الفاخر (للقراءة فقط)</h3>
+            <p class="text-[11px] sm:text-xs text-amber-800">يمكنك التعديل المباشر على أي كلمة أو جملة في الجداول أدناه وحفظها، ثم مشاركتها.</p>
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
@@ -239,7 +247,7 @@
         </div>
       </div>
 
-      <!-- لوحة عرض رابط المشاركة بعد التوليد (تضمن النسخ السهل حتى في الجوال أو المتصفح المحلي) -->
+      <!-- لوحة عرض رابط المشاركة بعد التوليد -->
       <div id="shareLinkModal" class="hidden no-print mb-6 bg-emerald-50 border-2 border-emerald-400 rounded-xl p-4 shadow-md">
         <div class="flex items-center justify-between mb-2">
           <span class="text-xs sm:text-sm font-extrabold text-emerald-950 flex items-center gap-1.5">
@@ -261,17 +269,45 @@
       <div id="ayahDisplayCard" class="bg-sky-50 border-r-4 border-sky-600 rounded-xl p-5 sm:p-7 mb-8 text-center shadow-sm transition-all duration-300">
         <div id="royalDividerTop" class="hidden text-amber-600/80 text-xs tracking-widest mb-2 select-none">❖ ── ✦ ── ❖</div>
         <div id="displayAyah" class="font-quran text-2xl sm:text-3xl md:text-4xl text-slate-900 font-bold leading-loose mb-3"></div>
-        <span id="displayReference" class="inline-block bg-sky-100 text-sky-900 text-xs sm:text-sm font-bold px-4 py-1.5 rounded-full"></span>
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <span id="displayReference" class="inline-block bg-sky-100 text-sky-900 text-xs sm:text-sm font-bold px-4 py-1.5 rounded-full"></span>
+          <button type="button" onclick="openHeaderEditModal()" id="editHeaderBtn" class="no-print bg-white hover:bg-sky-100 text-sky-900 border border-sky-300 text-xs font-bold px-3 py-1 rounded-full transition cursor-pointer">
+            ✏️ تعديل النص والمرجع
+          </button>
+        </div>
         <div id="royalDividerBottom" class="hidden text-amber-600/80 text-xs tracking-widest mt-3 select-none">❖ ── ✦ ── ❖</div>
+      </div>
+
+      <!-- نافذة تعديل النص والمرجع مباشرة -->
+      <div id="headerEditModal" class="hidden no-print mb-8 bg-white border-2 border-sky-400 rounded-xl p-4 shadow-md">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-sm font-extrabold text-sky-950">✏️ تعديل نص الآيات والمرجع</span>
+          <button type="button" onclick="closeHeaderEditModal()" class="text-xs text-slate-500 hover:text-red-600 font-bold px-2 py-1 rounded cursor-pointer">✕ إغلاق</button>
+        </div>
+        <div class="mb-3">
+          <label class="block text-xs font-bold text-slate-700 mb-1">نص الآية / السورة:</label>
+          <textarea id="editHeaderAyahInput" rows="3" class="w-full p-2.5 font-quran text-lg rounded-lg border border-slate-300 focus:ring-2 focus:ring-sky-500 outline-none"></textarea>
+        </div>
+        <div class="mb-3">
+          <label class="block text-xs font-bold text-slate-700 mb-1">المرجع والعنوان:</label>
+          <input type="text" id="editHeaderRefInput" class="w-full p-2 text-xs sm:text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-sky-500 outline-none">
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeHeaderEditModal()" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg cursor-pointer">إلغاء</button>
+          <button type="button" onclick="saveHeaderEdit()" class="px-4 py-1.5 bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold rounded-lg cursor-pointer">حفظ التعديل</button>
+        </div>
       </div>
 
       <!-- أولاً: جدول إعراب المفردات -->
       <div class="mb-8">
-        <div class="flex items-center justify-between mb-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <h3 id="wordsSectionHeading" class="text-lg sm:text-xl font-extrabold text-emerald-800 flex items-center gap-2">
             <span id="wordsSectionBar" class="w-2.5 h-6 bg-emerald-600 rounded-full inline-block"></span>
             أولاً: جدول إعراب المفردات
           </h3>
+          <button type="button" onclick="openAddWordModal()" id="addWordBtn" class="no-print bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3.5 py-1.5 rounded-lg transition cursor-pointer shadow-sm">
+            + إضافة كلمة جديدة
+          </button>
         </div>
 
         <div class="overflow-x-auto rounded-xl border border-slate-200 shadow-sm">
@@ -280,6 +316,7 @@
               <tr id="wordsTableHeadRow" class="bg-blue-900 text-white text-sm sm:text-base">
                 <th class="p-3.5 w-1/4 sm:w-1/5 font-bold">الكلمة</th>
                 <th class="p-3.5 font-bold">الإعراب المفصل والأوجه النحوية</th>
+                <th id="wordsActionColHead" class="p-3.5 w-24 text-center font-bold no-print">إجراءات</th>
               </tr>
             </thead>
             <tbody id="wordsTableBody" class="divide-y divide-slate-200 text-base sm:text-lg"></tbody>
@@ -289,10 +326,15 @@
 
       <!-- ثانياً: جدول إعراب الجمل -->
       <div class="mb-6">
-        <h3 id="sentencesSectionHeading" class="text-lg sm:text-xl font-extrabold text-teal-800 flex items-center gap-2 mb-3">
-          <span id="sentencesSectionBar" class="w-2.5 h-6 bg-teal-600 rounded-full inline-block"></span>
-          ثانياً: جدول إعراب الجمل
-        </h3>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 id="sentencesSectionHeading" class="text-lg sm:text-xl font-extrabold text-teal-800 flex items-center gap-2">
+            <span id="sentencesSectionBar" class="w-2.5 h-6 bg-teal-600 rounded-full inline-block"></span>
+            ثانياً: جدول إعراب الجمل
+          </h3>
+          <button type="button" onclick="openAddSentenceModal()" id="addSentenceBtn" class="no-print bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold px-3.5 py-1.5 rounded-lg transition cursor-pointer shadow-sm">
+            + إضافة جملة جديدة
+          </button>
+        </div>
 
         <div class="overflow-x-auto rounded-xl border border-slate-200 shadow-sm">
           <table class="w-full text-right border-collapse">
@@ -300,29 +342,10 @@
               <tr id="sentencesTableHeadRow" class="bg-teal-900 text-white text-sm sm:text-base">
                 <th class="p-3.5 w-1/3 font-bold">الجملة</th>
                 <th class="p-3.5 font-bold">محلها من الإعراب</th>
+                <th id="sentencesActionColHead" class="p-3.5 w-24 text-center font-bold no-print">إجراءات</th>
               </tr>
             </thead>
             <tbody id="sentencesTableBody" class="divide-y divide-slate-200 text-base sm:text-lg"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- ثانياً: جدول إعراب الجمل -->
-      <div class="mb-6">
-        <h3 id="sentencesSectionHeading" class="text-lg sm:text-xl font-extrabold text-teal-800 flex items-center gap-2 mb-3">
-          <span id="sentencesSectionBar" class="w-2.5 h-6 bg-teal-600 rounded-full inline-block"></span>
-          ثانياً: جدول إعراب الجمل
-        </h3>
-
-        <div class="overflow-x-auto rounded-xl border border-slate-200 shadow-sm">
-          <table class="w-full text-right border-collapse">
-            <thead>
-              <tr id="sentencesTableHeadRow" class="bg-teal-900 text-white text-sm sm:text-base">
-                <th class="p-3.5 w-1/3 font-bold">الجملة</th>
-                <th class="p-3.5 font-bold">محلها من الإعراب</th>
-              </tr>
-            </thead>
-            <tbody id="sentencesTableBody" class="divide-y divide-slate-200 text-sm sm:text-base"></tbody>
           </table>
         </div>
       </div>
@@ -349,6 +372,79 @@
         <p class="text-[11px] sm:text-xs text-slate-500 mt-1">الحقوق محفوظة 2026</p>
       </div>
 
+    </div>
+  </div>
+
+  <!-- نافذة تعديل/إضافة كلمة في الجدول -->
+  <div id="wordModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full p-5 sm:p-6 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
+        <h3 id="wordModalTitle" class="text-lg font-extrabold text-slate-900">تعديل إعراب الكلمة</h3>
+        <button type="button" onclick="closeWordModal()" class="text-slate-400 hover:text-red-600 font-bold text-lg cursor-pointer">✕</button>
+      </div>
+
+      <input type="hidden" id="wordModalPartIdx">
+      <input type="hidden" id="wordModalItemIdx">
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">الكلمة القرآنية:</label>
+          <input type="text" id="wordModalWordInput" class="w-full p-2.5 font-quran text-2xl rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">تصنيف الكلمة (اللون):</label>
+          <select id="wordModalTypeInput" class="w-full p-3 text-sm font-bold rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 outline-none bg-white">
+            <option value="noun">اسم (أخضر)</option>
+            <option value="verb">فعل (أزرق)</option>
+            <option value="particle">حرف (أحمر)</option>
+            <option value="pronoun">ضمير أو اسم موصول (بنفسجي)</option>
+            <option value="modifier">تابع أو منصوب (ذهبي)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="mb-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+          <label class="text-xs font-bold text-slate-700">الإعراب المفصل (يدعم وسوم HTML وبطاقات الأوجه):</label>
+          <button type="button" onclick="insertCardSnippetToWord()" class="text-xs bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold px-2.5 py-1 rounded-lg border border-sky-300 cursor-pointer">
+            + إدراج بطاقة وجه إعرابي ومصدر
+          </button>
+        </div>
+        <textarea id="wordModalIrabInput" rows="7" class="w-full p-3 text-sm leading-relaxed rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 outline-none font-sans"></textarea>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeWordModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold rounded-xl cursor-pointer">إلغاء</button>
+        <button type="button" onclick="saveWordModal()" class="px-5 py-2 bg-blue-800 hover:bg-blue-900 text-white text-xs sm:text-sm font-bold rounded-xl shadow cursor-pointer">حفظ التعديلات ✓</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة تعديل/إضافة جملة في الجدول -->
+  <div id="sentenceModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full p-5 sm:p-6 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
+        <h3 id="sentenceModalTitle" class="text-lg font-extrabold text-slate-900">تعديل إعراب الجملة</h3>
+        <button type="button" onclick="closeSentenceModal()" class="text-slate-400 hover:text-red-600 font-bold text-lg cursor-pointer">✕</button>
+      </div>
+
+      <input type="hidden" id="sentenceModalPartIdx">
+      <input type="hidden" id="sentenceModalItemIdx">
+
+      <div class="mb-4">
+        <label class="block text-xs font-bold text-slate-700 mb-1">الجملة القرآنية:</label>
+        <input type="text" id="sentenceModalTextInput" class="w-full p-2.5 font-quran text-xl rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-600 outline-none">
+      </div>
+
+      <div class="mb-4">
+        <label class="block text-xs font-bold text-slate-700 mb-1">محلها من الإعراب:</label>
+        <textarea id="sentenceModalIrabInput" rows="5" class="w-full p-3 text-sm leading-relaxed rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-600 outline-none"></textarea>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeSentenceModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold rounded-xl cursor-pointer">إلغاء</button>
+        <button type="button" onclick="saveSentenceModal()" class="px-5 py-2 bg-teal-800 hover:bg-teal-900 text-white text-xs sm:text-sm font-bold rounded-xl shadow cursor-pointer">حفظ التعديلات ✓</button>
+      </div>
     </div>
   </div>
 
@@ -572,7 +668,6 @@
         mainContainer.classList.add('royal-card', 'border-amber-300/60');
       }
 
-      // ترويسة ملكية فاخرة (زمردي داكن مع لمسات ذهبية)
       const header = document.getElementById('mainHeader');
       if (header) {
         header.className = 'bg-gradient-to-l from-slate-950 via-emerald-950 to-slate-900 text-white p-7 sm:p-9 text-center relative border-b-2 border-amber-500/60';
@@ -581,7 +676,6 @@
       document.getElementById('mainTitle').className = 'font-quran text-3xl sm:text-4xl font-bold tracking-wide text-amber-200 mb-1.5';
       document.getElementById('mainSubtitle').className = 'text-emerald-100/90 text-xs sm:text-sm';
 
-      // إظهار شريط القراءة العلوي، وإخفاء زر العودة للتحرير إذا كان الرابط مشتركاً للزوار
       const topBar = document.getElementById('readerModeTopBar');
       topBar.classList.remove('hidden');
       const exitBtn = document.getElementById('exitReaderBtn');
@@ -591,12 +685,11 @@
         exitBtn.classList.remove('hidden');
       }
 
-      // إخفاء جميع أدوات التحرير وصناديق اللصق والمشاركة
       document.getElementById('editorControlsWrapper').classList.add('hidden');
       document.getElementById('shareActionBar').classList.add('hidden');
       document.getElementById('shareLinkModal').classList.add('hidden');
+      document.getElementById('headerEditModal').classList.add('hidden');
 
-      // ترقية إطار الآية الكريمة إلى التصميم الذهبي الفاخر
       const ayahCard = document.getElementById('ayahDisplayCard');
       ayahCard.className = 'royal-ayah-frame rounded-2xl p-6 sm:p-9 mb-9 text-center transition-all duration-300';
       document.getElementById('royalDividerTop').classList.remove('hidden');
@@ -605,18 +698,18 @@
       const displayRef = document.getElementById('displayReference');
       displayRef.className = 'inline-block bg-amber-100/90 border border-amber-300 text-amber-950 text-xs sm:text-sm font-bold px-4 py-1.5 rounded-full shadow-sm';
 
-      // ترقية ترويسات الجداول لتتناغم مع الطابع الفاخر
       document.getElementById('wordsSectionHeading').className = 'text-lg sm:text-xl font-extrabold text-emerald-950 flex items-center gap-2';
       document.getElementById('wordsSectionBar').className = 'w-2.5 h-6 bg-amber-500 rounded-full inline-block';
       document.getElementById('wordsTableHeadRow').className = 'bg-emerald-950 text-amber-100 text-sm sm:text-base border-b border-amber-500/40';
 
-      document.getElementById('sentencesSectionHeading').className = 'text-lg sm:text-xl font-extrabold text-slate-900 flex items-center gap-2 mb-3';
+      document.getElementById('sentencesSectionHeading').className = 'text-lg sm:text-xl font-extrabold text-slate-900 flex items-center gap-2';
       document.getElementById('sentencesSectionBar').className = 'w-2.5 h-6 bg-amber-600 rounded-full inline-block';
       document.getElementById('sentencesTableHeadRow').className = 'bg-slate-900 text-amber-100 text-sm sm:text-base border-b border-amber-500/40';
 
       document.getElementById('colorLegendBox').className = 'bg-amber-50/60 border border-amber-200/80 rounded-xl p-3.5 text-xs sm:text-sm text-slate-700 flex flex-wrap items-center justify-center gap-4';
       document.getElementById('royalReaderFooter').classList.remove('hidden');
 
+      rebuildDocumentView();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -654,12 +747,14 @@
       document.getElementById('wordsSectionBar').className = 'w-2.5 h-6 bg-emerald-600 rounded-full inline-block';
       document.getElementById('wordsTableHeadRow').className = 'bg-blue-900 text-white text-sm sm:text-base';
 
-      document.getElementById('sentencesSectionHeading').className = 'text-lg sm:text-xl font-extrabold text-teal-800 flex items-center gap-2 mb-3';
+      document.getElementById('sentencesSectionHeading').className = 'text-lg sm:text-xl font-extrabold text-teal-800 flex items-center gap-2';
       document.getElementById('sentencesSectionBar').className = 'w-2.5 h-6 bg-teal-600 rounded-full inline-block';
       document.getElementById('sentencesTableHeadRow').className = 'bg-teal-900 text-white text-sm sm:text-base';
 
       document.getElementById('colorLegendBox').className = 'bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs sm:text-sm text-slate-600 flex flex-wrap items-center justify-center gap-4';
       document.getElementById('royalReaderFooter').classList.add('hidden');
+
+      rebuildDocumentView();
     }
 
     function encodeUtf8Base64(str) {
@@ -698,18 +793,15 @@
       let noteMessage = '';
 
       try {
-        // إذا كان المستند محفوظاً مسبقاً في السحابة أو تم حفظه الآن، نولّد رابطاً قصيراً وأنيقاً جداً
         let cloudId = specificCloudDocId;
 
         if (!cloudId) {
-          // التحقق هل هي نفس آية الكرسي الافتراضية
-          const isDefaultKursi = documentParts.length === 1 && documentParts[0].reference === kursData.reference && documentParts[0].words.length === kursData.words.length;
-          if (isDefaultKursi) {
-            shareUrl = `${baseUrl}#view=kursi`;
-            noteMessage = 'هذا رابط مباشر قصير لآية الكرسي المعربة في وضع العرض الفاخر (للقراءة فقط).';
+          const isDefaultFatiha = documentParts.length === 1 && documentParts[0].reference === fatihaData.reference && documentParts[0].words.length === fatihaData.words.length;
+          if (isDefaultFatiha) {
+            shareUrl = `${baseUrl}#view=fatiha`;
+            noteMessage = 'هذا رابط مباشر قصير لسورة الفاتحة المعربة في وضع العرض الفاخر (للقراءة فقط).';
           } else {
-            // حفظ نسخة سحابية تلقائياً للحصول على رابط قصير جداً وأنيق للمشاركة عبر واتساب وتيليجرام
-            const refTitle = document.getElementById('displayReference').textContent || 'آية معربة';
+            const refTitle = document.getElementById('displayReference').textContent || 'سورة معربة';
             const payload = {
               title: `${refTitle} (رابط مشاركة)`,
               isDefault: false,
@@ -728,7 +820,6 @@
           noteMessage = 'تم حفظ نسخة في السحابة وتوليد رابط مشاركة قصير وأنيق؛ عند فتحه سيظهر للزائر في وضع القراءة الملكي بدون أي أزرار تعديل.';
         }
       } catch (e) {
-        // في حال عدم توفر الإنترنت، ندمج البيانات مضغوطة داخل الرابط نفسه (يعمل حتى بدون إنترنت!)
         const encoded = encodeUtf8Base64(JSON.stringify(documentParts));
         shareUrl = `${baseUrl}#data=${encodeURIComponent(encoded)}`;
         noteMessage = 'تم تضمين الإعراب داخل الرابط مباشرة؛ عند فتحه سيظهر للزائر في وضع القراءة الملكي بدون تعديل.';
@@ -766,7 +857,13 @@
       const hash = window.location.hash || '';
       const params = new URLSearchParams(window.location.search);
 
-      // 1. رابط آية الكرسي الافتراضية
+      if (hash === '#view=fatiha' || params.get('view') === 'fatiha') {
+        documentParts = [JSON.parse(JSON.stringify(fatihaData))];
+        rebuildDocumentView();
+        enterReadOnlyMode(true);
+        return true;
+      }
+
       if (hash === '#view=kursi' || params.get('view') === 'kursi') {
         documentParts = [JSON.parse(JSON.stringify(kursData))];
         rebuildDocumentView();
@@ -774,14 +871,12 @@
         return true;
       }
 
-      // 2. رابط سحابي قصير (#share=DOC_ID)
       let shareId = params.get('share');
       if (!shareId && hash.startsWith('#share=')) {
         shareId = decodeURIComponent(hash.replace('#share=', '').trim());
       }
 
       if (shareId) {
-        // تفعيل وضع القراءة فوراً وعرض رسالة تحميل أنيقة
         document.getElementById('displayAyah').textContent = 'جاري تحميل الإعراب الفاخر من السحابة...';
         document.getElementById('displayReference').textContent = 'يرجى الانتظار لحظة';
         enterReadOnlyMode(true);
@@ -812,7 +907,6 @@
         }
       }
 
-      // 3. رابط مدمج ذاتياً (#data=BASE64)
       let encodedData = params.get('data');
       if (!encodedData && hash.startsWith('#data=')) {
         encodedData = decodeURIComponent(hash.replace('#data=', '').trim());
@@ -834,312 +928,201 @@
       return false;
     }
 
-    /* ================= البيانات الافتراضية والمنطق الأساسي ================= */
+    /* ================= مصفوفات البيانات (الفاتحة افتراضياً + الكرسي + الإخلاص) ================= */
 
-    const kursData = {
-      ayah: "الله لا إله إلا هو الحي القيوم ۚ لا تأخذه سنة ولا نوم ۚ له ما في السماوات وما في الأرض ۗ من ذا الذي يشفع عنده إلا بإذنه ۚ يعلم ما بين أيديهم وما خلفهم ۖ ولا يحيطون بشيء من علمه إلا بما شاء ۚ وسع كرسيه السماوات والأرض ۖ ولا يئوده حفظهما ۚ وهو العلي العظيم",
-      reference: "سورة البقرة - آية 255 (آية الكرسي كاملة - بطاقات الأوجه الإعرابية الفاخرة)",
+    const fatihaData = {
+      ayah: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ ۝ الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ ۝ الرَّحْمَٰنِ الرَّحِيمِ ۝ مَالِكِ يَوْمِ الدِّينِ ۝ إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ ۝ اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ ۝ صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ",
+      reference: "سورة الفاتحة - كاملة (آيات 1-7 - بطاقات الأوجه الإعرابية الفاخرة الموثقة بالمصادر)",
       words: [
         {
-          word: "اللهُ",
+          word: "بِسْمِ",
           type: "noun",
-          irab: "لفظ الجلالة، مبتدأ مرفوع وعلامة رفعه الضمة الظاهرة على آخره."
+          irab: "(الباء): حرف جر للاستعانة مبني على الكسر لا محل له من الإعراب.<br>(اسْمِ): اسم مجرور بحرف الجر وعلامة جره الكسرة الظاهرة على آخره، وهو مضاف.<div style='margin-top:8px;font-weight:bold;color:#475569;'>تعلّق الجار والمجرور (بِسْمِ):</div><div style='background:#f0f9ff;border-right:4px solid #0284c7;border-radius:8px;padding:8px 12px;margin:6px 0;color:#0369a1;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الأول:</b> متعلقان بفعل محذوف مؤخر مناسب للمقام تقديره (أبدأُ أو أقرأُ)؛ لأن الأصل في العمل للأفعال.<br><span style='font-size:0.85em;color:#dc2626;'>📖 <b>المصدر:</b> الدر المصون للسمين الحلبي (مذهب البصريين).</span></div><div style='background:#ecfdf5;border-right:4px solid #059669;border-radius:8px;padding:8px 12px;margin:6px 0;color:#047857;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الثاني:</b> متعلقان بمحذوف مبتدأ تقديره (ابتدائي ثابتٌ باسم الله)؛ لأن الاسم أصل.<br><span style='font-size:0.85em;color:#dc2626;'>📖 <b>المصدر:</b> التبيان في إعراب القرآن للعكبري (مذهب الكوفيين).</span></div>"
         },
         {
-          word: "لا",
-          type: "particle",
-          irab: "نافية للجنس تعمل عمل (إنّ)، مبنية على السكون لا محل لها من الإعراب."
-        },
-        {
-          word: "إلهَ",
+          word: "اللَّهِ",
           type: "noun",
-          irab: "اسم (لا) النافية للجنس مبني على الفتح في محل نصب، وخبرها محذوف وجوباً تقديره (موجودٌ) أو (بحقٍّ)."
+          irab: "لفظ الجلالة، مضاف إليه مجرور وعلامة جره الكسرة الظاهرة على آخره."
         },
         {
-          word: "إلا",
-          type: "particle",
-          irab: "حرف استثناء ملغى (أداة حصر) مبني على السكون لا محل له من الإعراب."
+          word: "الرَّحْمَٰنِ",
+          type: "noun",
+          irab: "مجرور وعلامة جره الكسرة الظاهرة على آخره؛ وله أوجه:<div style='background:#f0f9ff;border-right:4px solid #0284c7;border-radius:8px;padding:8px 12px;margin:6px 0;color:#0369a1;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الأول:</b> نعت (صفة) أول للفظ الجلالة (اللَّهِ) مجرور وعلامة جره الكسرة الظاهرة.<br><span style='font-size:0.85em;color:#dc2626;'>📖 <b>المصدر:</b> إعراب القرآن للنحاس والجدول لمحمود صافي.</span></div><div style='background:#ecfdf5;border-right:4px solid #059669;border-radius:8px;padding:8px 12px;margin:6px 0;color:#047857;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الثاني:</b> بدل كل من كل من لفظ الجلالة (اللَّهِ) مجرور بالكسرة؛ لأن (الرحمن) اسم خاص بالله تعالى كالأعلام.<br><span style='font-size:0.85em;color:#dc2626;'>📖 <b>المصدر:</b> الدر المصون للسمين الحلبي والبحر المحيط لأبي حيان.</span></div>"
         },
         {
-          word: "هوَ",
+          word: "الرَّحِيمِ",
+          type: "noun",
+          irab: "مجرور وعلامة جره الكسرة الظاهرة على آخره؛ وله وجهان:<div style='background:#f0f9ff;border-right:4px solid #0284c7;border-radius:8px;padding:8px 12px;margin:6px 0;color:#0369a1;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الأول:</b> نعت ثانٍ للفظ الجلالة (اللَّهِ) مجرور وعلامة جره الكسرة الظاهرة.<br><span style='font-size:0.85em;color:#dc2626;'>📖 <b>المصدر:</b> إعراب القرآن وبيانه لمحيي الدين درويش.</span></div><div style='background:#ecfdf5;border-right:4px solid #059669;border-radius:8px;padding:8px 12px;margin:6px 0;color:#047857;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الثاني:</b> نعت للبدل (الرَّحْمَٰنِ) مجرور وعلامة جره الكسرة الظاهرة.<br><span style='font-size:0.85em;color:#dc2626;'>📖 <b>المصدر:</b> الدر المصون للسمين الحلبي.</span></div>"
+        },
+        {
+          word: "الْحَمْدُ",
+          type: "noun",
+          irab: "مبتدأ مرفوع لتجرده عن العوامل اللفظية وعلامة رفعه الضمة الظاهرة على آخره (وقرئ شذوذاً بالنصب على المصدر بفعل محذوف: أَحْمَدُ الحمدَ، نقله الزمخشري في الكشاف)."
+        },
+        {
+          word: "لِلَّهِ",
+          type: "noun",
+          irab: "(اللام): حرف جر للاستحقاق والاختصاص مبني على الكسر لا محل له من الإعراب.<br>(اللَّهِ): لفظ الجلالة، اسم مجرور بحرف الجر وعلامة جره الكسرة الظاهرة، والجار والمجرور متعلقان بمحذوف خبر المبتدأ تقديره (مستحقٌّ أو كائنٌ)."
+        },
+        {
+          word: "رَبِّ",
+          type: "noun",
+          irab: "مجرور وعلامة جره الكسرة الظاهرة على آخره، وهو مضاف؛ وله أوجه:<div style='background:#f0f9ff;border-right:4px solid #0284c7;border-radius:8px;padding:8px 12px;margin:6px 0;color:#0369a1;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الأول:</b> نعت (صفة) للفظ الجلالة (اللَّهِ) مجرور وعلامة جره الكسرة الظاهرة — <i>وهو الأرجح</i>.<br><span style='font-size:0.85em;color:#dc2626;'>📖 <b>المصدر:</b> التبيان في إعراب القرآن للعكبري.</span></div><div style='background:#ecfdf5;border-right:4px solid #059669;border-radius:8px;padding:8px 12px;margin:6px 0;color:#047857;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الثاني:</b> بدل كل من كل (أو عطف بيان) من لفظ الجلالة مجرور بالكسرة.<br><span style='font-size:0.85em;color:#dc2626;'>📖 <b>المصدر:</b> الدر المصون للسمين الحلبي.</span></div><div style='background:#f5f3ff;border-right:4px solid #7c3aed;border-radius:8px;padding:8px 12px;margin:6px 0;color:#5b21b6;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الثالث:</b> في قراءة النصب (رَبَّ) والرفع (رَبُّ): منصوب على المدح بفعل محذوف تقديره (أمدحُ)، أو مرفوع على أنه خبر لمبتدأ محذوف تقديره (هو ربُّ).<br><span style='font-size:0.85em;color:#dc2626;'>📖 <b>المصدر:</b> الكشاف للزمخشري وإعراب القرآن للنحاس.</span></div>"
+        },
+        {
+          word: "الْعَالَمِينَ",
+          type: "noun",
+          irab: "مضاف إليه مجرور وعلامة جره الياء نيابةً عن الكسرة؛ لأنه ملحق بجمع المذكر السالم (ليس له مفرد من لفظه، ومفرده من معناه: عالَم)."
+        },
+        {
+          word: "الرَّحْمَٰنِ",
+          type: "noun",
+          irab: "مجرور وعلامة جره الكسرة الظاهرة على آخره؛ وله وجهان:<div style='background:#f0f9ff;border-right:4px solid #0284c7;border-radius:8px;padding:8px 12px;margin:6px 0;color:#0369a1;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الأول:</b> نعت ثانٍ للفظ الجلالة (اللَّهِ) مجرور وعلامة جره الكسرة الظاهرة (تكرر للثناء والمدح).<br><span style='font-size:0.85em;color:#dc2626;'>📖 <b>المصدر:</b> الجدول في إعراب القرآن لمحمود صافي.</span></div><div style='background:#ecfdf5;border-right:4px solid #059669;border-radius:8px;padding:8px 12px;margin:6px 0;color:#047857;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الثاني:</b> بدل ثانٍ من لفظ الجلالة (اللَّهِ) مجرور وعلامة جره الكسرة الظاهرة.<br><span style='font-size:0.85em;color:#dc2626;'>📖 <b>المصدر:</b> البحر المحيط لأبي حيان الأندلسي.</span></div>"
+        },
+        {
+          word: "الرَّحِيمِ",
+          type: "noun",
+          irab: "مجرور وعلامة جره الكسرة الظاهرة على آخره؛ وله وجهان:<div style='background:#f0f9ff;border-right:4px solid #0284c7;border-radius:8px;padding:8px 12px;margin:6px 0;color:#0369a1;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الأول:</b> نعت ثالث للفظ الجلالة (اللَّهِ) مجرور وعلامة جره الكسرة الظاهرة.<br><span style='font-size:0.85em;color:#dc2626;'>📖 <b>المصدر:</b> إعراب القرآن وبيانه لمحيي الدين درويش.</span></div><div style='background:#ecfdf5;border-right:4px solid #059669;border-radius:8px;padding:8px 12px;margin:6px 0;color:#047857;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الثاني:</b> نعت لـ (الرَّحْمَٰنِ) مجرور وعلامة جره الكسرة الظاهرة.<br><span style='font-size:0.85em;color:#dc2626;'>📖 <b>المصدر:</b> الدر المصون للسمين الحلبي.</span></div>"
+        },
+        {
+          word: "مَالِكِ",
+          type: "noun",
+          irab: "مجرور وعلامة جره الكسرة الظاهرة على آخره، وهو مضاف (من إضافة اسم الفاعل إلى مفعوله إضافة محضة تفيد التعريف؛ لأن الإضافة هنا بمعنى المضي أو الاستمرار)؛ وله أوجه:<div style='background:#f0f9ff;border-right:4px solid #0284c7;border-radius:8px;padding:8px 12px;margin:6px 0;color:#0369a1;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الأول:</b> نعت رابع للفظ الجلالة (اللَّهِ) مجرور وعلامة جره الكسرة الظاهرة — <i>وهو الأرجح</i>.<br><span style='font-size:0.85em;color:#dc2626;'>📖 <b>المصدر:</b> الدر المصون للسمين الحلبي (مذهب البصريين).</span></div><div style='background:#ecfdf5;border-right:4px solid #059669;border-radius:8px;padding:8px 12px;margin:6px 0;color:#047857;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الثاني:</b> بدل كل من كل من لفظ الجلالة (اللَّهِ) مجرور بالكسرة (على القول بأن إضافته لفظية لا تفيد التعريف).<br><span style='font-size:0.85em;color:#dc2626;'>📖 <b>المصدر:</b> التبيان في إعراب القرآن للعكبري (قول الزمخشري).</span></div><div style='background:#f5f3ff;border-right:4px solid #7c3aed;border-radius:8px;padding:8px 12px;margin:6px 0;color:#5b21b6;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الثالث:</b> في القراءات الشاذة (مَلِكُ / مَلِكَ): مرفوع على أنه خبر لمبتدأ محذوف (هو ملكُ)، أو منصوب على المدح بفعل محذوف (أعني ملكَ).<br><span style='font-size:0.85em;color:#dc2626;'>📖 <b>المصدر:</b> المحتسب لابن جني وإعراب القرآن للنحاس.</span></div>"
+        },
+        {
+          word: "يَوْمِ",
+          type: "noun",
+          irab: "مضاف إليه مجرور وعلامة جره الكسرة الظاهرة على آخره، وهو مضاف."
+        },
+        {
+          word: "الدِّينِ",
+          type: "noun",
+          irab: "مضاف إليه مجرور وعلامة جره الكسرة الظاهرة على آخره."
+        },
+        {
+          word: "إِيَّاكَ",
           type: "pronoun",
-          irab: "ضمير منفصل مبني على الفتح؛ وله أوجه:<div style='background:#f0f9ff;border-right:4px solid #0284c7;border-radius:8px;padding:8px 12px;margin:6px 0;color:#0369a1;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الأول:</b> في محل رفع بدل من الضمير المستتر في خبر (لا) المحذوف — <i>عند البصريين والجمهور</i>.</div><div style='background:#ecfdf5;border-right:4px solid #059669;border-radius:8px;padding:8px 12px;margin:6px 0;color:#047857;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الثاني:</b> في محل رفع بدل من محل (لا واسمها) لأنهما في موضع رفع بالابتداء — <i>عند سيبويه</i>.</div><div style='background:#f5f3ff;border-right:4px solid #7c3aed;border-radius:8px;padding:8px 12px;margin:6px 0;color:#5b21b6;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الثالث:</b> في محل رفع خبر (لا) النافية للجنس — <i>عند الكوفيين والزجاج</i>.</div>"
+          irab: "ضمير نصب منفصل، فيه مذهبان مشهوران عند النحاة:<div style='background:#f0f9ff;border-right:4px solid #0284c7;border-radius:8px;padding:8px 12px;margin:6px 0;color:#0369a1;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الأول:</b> (إِيَّا): ضمير منفصل مبني على السكون في محل نصب مفعول به مقدم للفعل (نَعْبُدُ) (أُخِّر الفعل لإفادة الحصر والاختصاص)، و(الكاف): حرف خطاب مبني على الفتح لا محل له من الإعراب.<br><span style='font-size:0.85em;color:#dc2626;'>📖 <b>المصدر:</b> الكتاب لسيبويه وشرح ابن عقيل (مذهب البصريين).</span></div><div style='background:#ecfdf5;border-right:4px solid #059669;border-radius:8px;padding:8px 12px;margin:6px 0;color:#047857;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الثاني:</b> (إِيَّاكَ) بتمامه ضمير نصب منفصل مبني على الفتح في محل نصب مفعول به مقدم.<br><span style='font-size:0.85em;color:#dc2626;'>📖 <b>المصدر:</b> الإنصاف في مسائل الخلاف لابن الأنباري (مذهب الكوفيين).</span></div>"
         },
         {
-          word: "الحيُّ",
-          type: "noun",
-          irab: "مرفوع وعلامة رفعه الضمة الظاهرة؛ وله أوجه:<div style='background:#f0f9ff;border-right:4px solid #0284c7;border-radius:8px;padding:8px 12px;margin:6px 0;color:#0369a1;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الأول:</b> خبر أول للمبتدأ (الله) (وجملة لا إله إلا هو خبر ثانٍ، أو العكس).</div><div style='background:#ecfdf5;border-right:4px solid #059669;border-radius:8px;padding:8px 12px;margin:6px 0;color:#047857;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الثاني:</b> نعت (صفة) للفظ الجلالة (الله) مرفوع بالضمة — <i>عند الأخفش</i>.</div><div style='background:#f5f3ff;border-right:4px solid #7c3aed;border-radius:8px;padding:8px 12px;margin:6px 0;color:#5b21b6;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الثالث:</b> بدل من الضمير المنفصل (هوَ) على الموضع.</div><div style='background:#fffbeb;border-right:4px solid #d97706;border-radius:8px;padding:8px 12px;margin:6px 0;color:#b45309;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الرابع:</b> خبر لمبتدأ محذوف تقديره (هو الحيُّ).</div>"
-        },
-        {
-          word: "القيومُ",
-          type: "noun",
-          irab: "مرفوع وعلامة رفعه الضمة الظاهرة؛ وله أوجه:<div style='background:#f0f9ff;border-right:4px solid #0284c7;border-radius:8px;padding:8px 12px;margin:6px 0;color:#0369a1;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الأول:</b> خبر ثانٍ (أو ثالث) للمبتدأ (الله).</div><div style='background:#ecfdf5;border-right:4px solid #059669;border-radius:8px;padding:8px 12px;margin:6px 0;color:#047857;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الثاني:</b> نعت ثانٍ للفظ الجلالة، أو نعت لـ (الحيُّ).</div><div style='background:#f5f3ff;border-right:4px solid #7c3aed;border-radius:8px;padding:8px 12px;margin:6px 0;color:#5b21b6;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الثالث:</b> خبر لمبتدأ محذوف تقديره (هو القيومُ).</div>"
-        },
-        {
-          word: "لا",
-          type: "particle",
-          irab: "حرف نفي مبني على السكون لا محل له من الإعراب."
-        },
-        {
-          word: "تأخذُهُ",
+          word: "نَعْبُدُ",
           type: "verb",
-          irab: "(تأخذُ): فعل مضارع مرفوع لتجرده من الناصب والجازم وعلامة رفعه الضمة الظاهرة.<br>(الهاء): ضمير متصل مبني على الضم في محل نصب مفعول به مقدم."
+          irab: "فعل مضارع مرفوع لتجرده من الناصب والجازم وعلامة رفعه الضمة الظاهرة على آخره، والفاعل ضمير مستتر وجوباً تقديره (نحن)."
         },
         {
-          word: "سِنةٌ",
-          type: "noun",
-          irab: "فاعل مؤخر مرفوع وعلامة رفعه الضمة الظاهرة على آخره."
-        },
-        {
-          word: "ولا",
-          type: "particle",
-          irab: "(الواو): حرف عطف مبني على الفتح لا محل له من الإعراب.<br>(لا): حرف نفي لتأكيد النفي (زائدة لتوكيد النفي بعد النفي) مبنية على السكون لا محل لها من الإعراب."
-        },
-        {
-          word: "نومٌ",
-          type: "noun",
-          irab: "اسم معطوف على (سِنةٌ) مرفوع وعلامة رفعه الضمة الظاهرة على آخره."
-        },
-        {
-          word: "لهُ",
-          type: "particle",
-          irab: "(اللام): حرف جر مبني على الفتح لا محل له من الإعراب.<br>(الهاء): ضمير متصل مبني على الضم في محل جر بحرف الجر، والجار والمجرور متعلقان بمحذوف خبر مقدم تقديره (كائنٌ أو مستقرٌّ)."
-        },
-        {
-          word: "ما",
+          word: "وَإِيَّاكَ",
           type: "pronoun",
-          irab: "له وجهان:<div style='background:#f0f9ff;border-right:4px solid #0284c7;border-radius:8px;padding:8px 12px;margin:6px 0;color:#0369a1;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الأول:</b> اسم موصول بمعنى (الذي) مبني على السكون في محل رفع مبتدأ مؤخر — <i>وهو الأرجح</i>.</div><div style='background:#ecfdf5;border-right:4px solid #059669;border-radius:8px;padding:8px 12px;margin:6px 0;color:#047857;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الثاني:</b> نكرة موصوفة بمعنى (شيءٌ) مبنية على السكون في محل رفع مبتدأ مؤخر.</div>"
+          irab: "(الواو): حرف عطف مبني على الفتح لا محل له من الإعراب.<br>(إِيَّاكَ): (إيّا) ضمير منفصل مبني على السكون في محل نصب مفعول به مقدم للفعل (نَسْتَعِينُ)، و(الكاف) حرف خطاب مبني على الفتح لا محل له من الإعراب."
         },
         {
-          word: "في",
-          type: "particle",
-          irab: "حرف جر مبني على السكون لا محل له من الإعراب."
-        },
-        {
-          word: "السماواتِ",
-          type: "noun",
-          irab: "اسم مجرور بحرف الجر (في) وعلامة جره الكسرة الظاهرة؛ والجار والمجرور متعلقان بمحذوف صلة الموصول تقديره (استقرَّ)، أو بمحذوف صفة إن جُعلت (ما) نكرة موصوفة."
-        },
-        {
-          word: "وما",
-          type: "pronoun",
-          irab: "(الواو): حرف عطف مبني على الفتح.<br>(ما): اسم موصول (أو نكرة موصوفة) مبني على السكون في محل رفع معطوف على (ما) الأولى."
-        },
-        {
-          word: "في",
-          type: "particle",
-          irab: "حرف جر مبني على السكون لا محل له من الإعراب."
-        },
-        {
-          word: "الأرضِ",
-          type: "noun",
-          irab: "اسم مجرور بحرف الجر (في) وعلامة جره الكسرة الظاهرة، والجار والمجرور متعلقان بمحذوف صلة الموصول الثاني (أو صفته)."
-        },
-        {
-          word: "مَنْ",
-          type: "pronoun",
-          irab: "اسم استفهام متضمن معنى النفي والإنكار مبني على السكون في محل رفع مبتدأ (ويجوز عند بعضهم أن يكون في محل رفع خبر مقدم إذا جُعل (ذا) مبتدأ)."
-        },
-        {
-          word: "ذا",
-          type: "pronoun",
-          irab: "له وجهان مشهوران:<div style='background:#f0f9ff;border-right:4px solid #0284c7;border-radius:8px;padding:8px 12px;margin:6px 0;color:#0369a1;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الأول:</b> اسم إشارة مبني على السكون في محل رفع خبر المبتدأ (مَنْ).</div><div style='background:#ecfdf5;border-right:4px solid #059669;border-radius:8px;padding:8px 12px;margin:6px 0;color:#047857;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الثاني:</b> اسم موصول بمعنى (الذي) مبني على السكون في محل رفع خبر المبتدأ (مَنْ) — <i>على مذهب الكوفيين وابن مالك في مجيء ذا موصولة بعد مَنْ الاستفهامية</i>.</div>"
-        },
-        {
-          word: "الذي",
-          type: "pronoun",
-          irab: "اسم موصول مبني على السكون؛ وله أوجه بحسب إعراب (ذا):<div style='background:#f0f9ff;border-right:4px solid #0284c7;border-radius:8px;padding:8px 12px;margin:6px 0;color:#0369a1;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الأول:</b> في محل رفع بدل كل من كل من اسم الإشارة (ذا).</div><div style='background:#ecfdf5;border-right:4px solid #059669;border-radius:8px;padding:8px 12px;margin:6px 0;color:#047857;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الثاني:</b> في محل رفع نعت (صفة) لاسم الإشارة (ذا).</div><div style='background:#f5f3ff;border-right:4px solid #7c3aed;border-radius:8px;padding:8px 12px;margin:6px 0;color:#5b21b6;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الثالث:</b> في محل رفع خبر ثانٍ أو عطف بيان.</div><div style='background:#fffbeb;border-right:4px solid #d97706;border-radius:8px;padding:8px 12px;margin:6px 0;color:#b45309;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الرابع:</b> في محل رفع خبر لمبتدأ محذوف تقديره (هو الذي) إذا أُعربت (مَنْ ذا) كلمة واحدة مركبة.</div>"
-        },
-        {
-          word: "يشفعُ",
+          word: "نَسْتَعِينُ",
           type: "verb",
-          irab: "فعل مضارع مرفوع لتجرده من الناصب والجازم وعلامة رفعه الضمة الظاهرة، والفاعل ضمير مستتر جوازاً تقديره (هو) يعود على (الذي)."
+          irab: "فعل مضارع مرفوع لتجرده من الناصب والجازم وعلامة رفعه الضمة الظاهرة على آخره، والفاعل ضمير مستتر وجوباً تقديره (نحن)."
         },
         {
-          word: "عندَهُ",
-          type: "noun",
-          irab: "(عندَ): ظرف مكان منصوب وعلامة نصبه الفتحة الظاهرة متعلق بالفعل (يشفعُ)، وهو مضاف.<br>(الهاء): ضمير متصل مبني على الضم في محل جر مضاف إليه."
-        },
-        {
-          word: "إلا",
-          type: "particle",
-          irab: "حرف استثناء ملغى (أداة حصر) مبني على السكون لا محل له من الإعراب."
-        },
-        {
-          word: "بإذنِهِ",
-          type: "noun",
-          irab: "(الباء): حرف جر (للمصاحبة أو السببية) مبني على الكسر.<br>(إذنِ): اسم مجرور بحرف الجر وعلامة جره الكسرة الظاهرة، وهو مضاف.<br>(الهاء): ضمير متصل مبني على الكسر في محل جر مضاف إليه.<div style='margin-top:8px;font-weight:bold;color:#475569;'>تعلّق الجار والمجرور (بإذنه):</div><div style='background:#f0f9ff;border-right:4px solid #0284c7;border-radius:8px;padding:8px 12px;margin:6px 0;color:#0369a1;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الأول:</b> متعلقان بمحذوف حال من فاعل (يشفعُ) المستتر، أي: (إلا مأذوناً له).</div><div style='background:#ecfdf5;border-right:4px solid #059669;border-radius:8px;padding:8px 12px;margin:6px 0;color:#047857;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الثاني:</b> متعلقان بالفعل (يشفعُ) مباشرةً على تضمينه معنى يتعدى بالباء.</div>"
-        },
-        {
-          word: "يعلمُ",
+          word: "اهْدِنَا",
           type: "verb",
-          irab: "فعل مضارع مرفوع لتجرده من الناصب والجازم وعلامة رفعه الضمة الظاهرة، والفاعل ضمير مستتر جوازاً تقديره (هو)."
+          irab: "(اهْدِ): فعل أمر مبني على حذف حرف العلة (الياء) لأنه معتل الآخر، والفاعل ضمير مستتر وجوباً تقديره (أنتَ) (وهو فعل دعاء ورجاء تأدباً مع الله تعالى).<br>(نَا): ضمير متصل مبني على السكون في محل نصب مفعول به أول."
         },
         {
-          word: "ما",
+          word: "الصِّرَاطَ",
+          type: "noun",
+          irab: "مفعول به ثانٍ منصوب وعلامة نصبه الفتحة الظاهرة على آخره؛ وفي تعدية الفعل (اهْدِ) إليه وجهان:<div style='background:#f0f9ff;border-right:4px solid #0284c7;border-radius:8px;padding:8px 12px;margin:6px 0;color:#0369a1;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الأول:</b> مفعول به ثانٍ مباشر؛ لأن الفعل (هدى) يتعدى إلى مفعولين بنفسه في لغة أهل الحجاز (أو بتضمينه معنى عرّفنا أو ألهمنا).<br><span style='font-size:0.85em;color:#dc2626;'>📖 <b>المصدر:</b> الدر المصون للسمين الحلبي والجدول لمحمود صافي.</span></div><div style='background:#ecfdf5;border-right:4px solid #059669;border-radius:8px;padding:8px 12px;margin:6px 0;color:#047857;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الثاني:</b> منصوب بنزع الخافض (حرف الجر المحذوف)، والأصل: اهدنا إلى الصراط أو للصراط.<br><span style='font-size:0.85em;color:#dc2626;'>📖 <b>المصدر:</b> التبيان في إعراب القرآن للعكبري والبحر المحيط لأبي حيان.</span></div>"
+        },
+        {
+          word: "الْمُسْتَقِيمَ",
+          type: "noun",
+          irab: "نعت (صفة) لـ (الصِّرَاطَ) منصوب وعلامة نصبه الفتحة الظاهرة على آخره."
+        },
+        {
+          word: "صِرَاطَ",
+          type: "noun",
+          irab: "منصوب وعلامة نصبه الفتحة الظاهرة على آخره، وهو مضاف؛ وله وجهان:<div style='background:#f0f9ff;border-right:4px solid #0284c7;border-radius:8px;padding:8px 12px;margin:6px 0;color:#0369a1;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الأول:</b> بدل كل من كل (بدل مطابق) من (الصِّرَاطَ) منصوب وعلامة نصبه الفتحة الظاهرة — <i>وهو الأرجح والأشهر</i>.<br><span style='font-size:0.85em;color:#dc2626;'>📖 <b>المصدر:</b> إعراب القرآن للنحاس والتبيان للعكبري.</span></div><div style='background:#ecfdf5;border-right:4px solid #059669;border-radius:8px;padding:8px 12px;margin:6px 0;color:#047857;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الثاني:</b> عطف بيان لـ (الصِّرَاطَ) منصوب وعلامة نصبه الفتحة الظاهرة (لأن الجامد الموضح لما قبله يصح فيه البدل وعطف البيان).<br><span style='font-size:0.85em;color:#dc2626;'>📖 <b>المصدر:</b> الدر المصون للسمين الحلبي ومغني اللبيب لابن هشام.</span></div>"
+        },
+        {
+          word: "الَّذِينَ",
           type: "pronoun",
-          irab: "اسم موصول بمعنى (الذي) مبني على السكون في محل نصب مفعول به للفعل (يعلمُ) (ويجوز أن تكون نكرة موصوفة في محل نصب مفعول به)."
+          irab: "اسم موصول مبني على الفتح في محل جر مضاف إليه."
         },
         {
-          word: "بينَ",
-          type: "noun",
-          irab: "ظرف مكان منصوب وعلامة نصبه الفتحة الظاهرة متعلق بمحذوف صلة الموصول تقديره (استقرَّ أو كائنٌ)، وهو مضاف."
-        },
-        {
-          word: "أيديهِمْ",
-          type: "noun",
-          irab: "(أيدي): مضاف إليه مجرور وعلامة جره الكسرة المقدرة على الياء منع من ظهورها الثقل، وهو مضاف.<br>(هم): ضمير متصل مبني على السكون في محل جر مضاف إليه."
-        },
-        {
-          word: "وما",
-          type: "pronoun",
-          irab: "(الواو): حرف عطف مبني على الفتح.<br>(ما): اسم موصول (أو نكرة موصوفة) مبني على السكون في محل نصب معطوف على (ما) السابقة."
-        },
-        {
-          word: "خلفَهُمْ",
-          type: "noun",
-          irab: "(خلفَ): ظرف مكان منصوب وعلامة نصبه الفتحة الظاهرة متعلق بمحذوف صلة الموصول الثاني، وهو مضاف.<br>(هم): ضمير متصل مبني على السكون في محل جر مضاف إليه."
-        },
-        {
-          word: "ولا",
-          type: "particle",
-          irab: "(الواو): حرف عطف (أو استئناف) مبني على الفتح لا محل له من الإعراب.<br>(لا): حرف نفي مبني على السكون لا محل له من الإعراب."
-        },
-        {
-          word: "يحيطونَ",
+          word: "أَنْعَمْتَ",
           type: "verb",
-          irab: "فعل مضارع مرفوع لتجرده من الناصب والجازم وعلامة رفعه ثبوت النون؛ لأنه من الأفعال الخمسة، و(واو الجماعة) ضمير متصل مبني على السكون في محل رفع فاعل."
+          irab: "(أَنْعَمْ): فعل ماضٍ مبني على السكون لاتصاله بتاء الفاعل.<br>(التاء): ضمير متصل مبني على الفتح في محل رفع فاعل."
         },
         {
-          word: "بشيءٍ",
-          type: "noun",
-          irab: "(الباء): حرف جر مبني على الكسر.<br>(شيءٍ): اسم مجرور بحرف الجر وعلامة جره الكسرة الظاهرة، والجار والمجرور متعلقان بالفعل (يحيطونَ)."
-        },
-        {
-          word: "من",
+          word: "عَلَيْهِمْ",
           type: "particle",
-          irab: "حرف جر (للتبعيض أو لبيان الجنس) مبني على السكون لا محل له من الإعراب."
+          irab: "(عَلَى): حرف جر مبني على السكون (قُلبت ألفه ياءً لاتصاله بالضمير).<br>(هِمْ): ضمير متصل مبني على السكون في محل جر بحرف الجر، والجار والمجرور متعلقان بالفعل (أَنْعَمْتَ)."
         },
         {
-          word: "علمِهِ",
+          word: "غَيْرِ",
           type: "noun",
-          irab: "(علمِ): اسم مجرور بحرف الجر (من) وعلامة جره الكسرة الظاهرة، وهو مضاف.<br>(الهاء): ضمير متصل مبني على الكسر في محل جر مضاف إليه.<div style='margin-top:8px;font-weight:bold;color:#475569;'>تعلّق الجار والمجرور (من علمهِ):</div><div style='background:#f0f9ff;border-right:4px solid #0284c7;border-radius:8px;padding:8px 12px;margin:6px 0;color:#0369a1;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الأول:</b> متعلقان بمحذوف نعت لـ (شيءٍ) تقديره (كائنٍ من علمه).</div><div style='background:#ecfdf5;border-right:4px solid #059669;border-radius:8px;padding:8px 12px;margin:6px 0;color:#047857;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الثاني:</b> متعلقان بمحذوف حال من (شيءٍ) إذا أُعرب المستثنى بعده بدلاً.</div>"
+          irab: "مجرور وعلامة جره الكسرة الظاهرة على آخره، وهو مضاف؛ وله أوجه إعرابية شهيرة:<div style='background:#f0f9ff;border-right:4px solid #0284c7;border-radius:8px;padding:8px 12px;margin:6px 0;color:#0369a1;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الأول:</b> نعت (صفة) لـ (الَّذِينَ) مجرور وعلامة جره الكسرة الظاهرة (تعرّفت غَيْر هنا بإضافتها إلى ضدٍّ واحد لا غير؛ إذ المنعَم عليهم هم غير المغضوب عليهم).<br><span style='font-size:0.85em;color:#dc2626;'>📖 <b>المصدر:</b> الدر المصون للسمين الحلبي (مذهب الجمهور).</span></div><div style='background:#ecfdf5;border-right:4px solid #059669;border-radius:8px;padding:8px 12px;margin:6px 0;color:#047857;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الثاني:</b> بدل كل من كل من (الَّذِينَ) مجرور وعلامة جره الكسرة الظاهرة (تُخُرِّج عليه الآية على القول بأن غَيْر لا تتعرف بالإضافة مطلقاً).<br><span style='font-size:0.85em;color:#dc2626;'>📖 <b>المصدر:</b> التبيان في إعراب القرآن للعكبري (قول أبي علي الفارسي).</span></div><div style='background:#f5f3ff;border-right:4px solid #7c3aed;border-radius:8px;padding:8px 12px;margin:6px 0;color:#5b21b6;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الثالث:</b> في قراءة النصب الشاذة (غَيْرَ): منصوب على الاستثناء المنقطع أو المتصل، أو حال من الضمير المجرور في (عَلَيْهِمْ).<br><span style='font-size:0.85em;color:#dc2626;'>📖 <b>المصدر:</b> البحر المحيط لأبي حيان والمحتسب لابن جني.</span></div>"
         },
         {
-          word: "إلا",
+          word: "الْمَغْضُوبِ",
+          type: "noun",
+          irab: "مضاف إليه مجرور وعلامة جره الكسرة الظاهرة على آخره (وهو اسم مفعول يعمل عمل فعله المبني للمجهول)."
+        },
+        {
+          word: "عَلَيْهِمْ",
           type: "particle",
-          irab: "حرف استثناء ملغى (أداة حصر) مبني على السكون لا محل له من الإعراب (أو حرف استثناء في الاستثناء المفرّغ)."
+          irab: "(عَلَى): حرف جر مبني على السكون.<br>(هِمْ): ضمير متصل مبني على السكون في محل جر بحرف الجر، والجار والمجرور في محل رفع نائب فاعل لاسم المفعول (الْمَغْضُوبِ)."
         },
         {
-          word: "بما",
-          type: "pronoun",
-          irab: "(الباء): حرف جر مبني على الكسر.<br>(ما): اسم موصول بمعنى (الذي) (أو مصدرية، أو نكرة موصوفة) مبني على السكون في محل جر بحرف الجر.<div style='margin-top:8px;font-weight:bold;color:#475569;'>تعلّق الجار والمجرور (بما):</div><div style='background:#f0f9ff;border-right:4px solid #0284c7;border-radius:8px;padding:8px 12px;margin:6px 0;color:#0369a1;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الأول:</b> بدل بعض من كل (أو بدل اشتمال) من (بشيءٍ) بإعادة حرف الجر — <i>وهو الأوجه</i>.</div><div style='background:#ecfdf5;border-right:4px solid #059669;border-radius:8px;padding:8px 12px;margin:6px 0;color:#047857;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الثاني:</b> متعلقان بفعل محذوف دلَّ عليه ما قبله تقديره (يحيطون بما شاء).</div>"
-        },
-        {
-          word: "شاءَ",
-          type: "verb",
-          irab: "فعل ماضٍ مبني على الفتح الظاهر على آخره، والفاعل ضمير مستتر جوازاً تقديره (هو) يعود على الله تعالى، والعائد محذوف تقديره (شاءهُ)."
-        },
-        {
-          word: "وسعَ",
-          type: "verb",
-          irab: "فعل ماضٍ مبني على الفتح الظاهر على آخره."
-        },
-        {
-          word: "كرسيُّهُ",
-          type: "noun",
-          irab: "(كرسيُّ): فاعل مرفوع وعلامة رفعه الضمة الظاهرة على آخره، وهو مضاف.<br>(الهاء): ضمير متصل مبني على الضم في محل جر مضاف إليه."
-        },
-        {
-          word: "السماواتِ",
-          type: "noun",
-          irab: "مفعول به منصوب وعلامة نصبه الكسرة الظاهرة على آخره نيابةً عن الفتحة؛ لأنه جمع مؤنث سالم (أو منصوب على السعة بتضمين وسع معنى شمل)."
-        },
-        {
-          word: "والأرضَ",
-          type: "noun",
-          irab: "(الواو): حرف عطف مبني على الفتح لا محل له من الإعراب.<br>(الأرضَ): اسم معطوف على (السماواتِ) منصوب على المحل وعلامة نصبه الفتحة الظاهرة على آخره."
-        },
-        {
-          word: "ولا",
+          word: "وَلَا",
           type: "particle",
-          irab: "(الواو): حرف عطف (أو استئناف) مبني على الفتح لا محل له من الإعراب.<br>(لا): حرف نفي مبني على السكون لا محل له من الإعراب."
+          irab: "(الواو): حرف عطف مبني على الفتح لا محل له من الإعراب.<br>(لَا): حرف زائدة لتوكيد النفي المستفاد من كلمة (غَيْرِ) مبني على السكون لا محل له من الإعراب."
         },
         {
-          word: "يئودُهُ",
-          type: "verb",
-          irab: "(يئودُ): فعل مضارع مرفوع لتجرده من الناصب والجازم وعلامة رفعه الضمة الظاهرة على آخره.<br>(الهاء): ضمير متصل مبني على الضم في محل نصب مفعول به مقدم."
-        },
-        {
-          word: "حفظُهُما",
+          word: "الضَّالِّينَ",
           type: "noun",
-          irab: "(حفظُ): فاعل مؤخر مرفوع وعلامة رفعه الضمة الظاهرة على آخره، وهو مضاف.<br>(هما): ضمير متصل مبني على السكون في محل جر مضاف إليه (من إضافة المصدر إلى مفعوله؛ أي: أن يحفظهما)."
-        },
-        {
-          word: "وهوَ",
-          type: "pronoun",
-          irab: "(الواو): حرف استئناف (أو عطف) مبني على الفتح لا محل له من الإعراب.<br>(هوَ): ضمير رفع منفصل مبني على الفتح في محل رفع مبتدأ."
-        },
-        {
-          word: "العليُّ",
-          type: "noun",
-          irab: "خبر أول للمبتدأ (هوَ) مرفوع وعلامة رفعه الضمة الظاهرة على آخره."
-        },
-        {
-          word: "العظيمُ",
-          type: "noun",
-          irab: "مرفوع وعلامة رفعه الضمة الظاهرة على آخره؛ وله وجهان:<div style='background:#f0f9ff;border-right:4px solid #0284c7;border-radius:8px;padding:8px 12px;margin:6px 0;color:#0369a1;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الأول:</b> خبر ثانٍ للمبتدأ (هوَ).</div><div style='background:#ecfdf5;border-right:4px solid #059669;border-radius:8px;padding:8px 12px;margin:6px 0;color:#047857;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الثاني:</b> نعت (صفة) لـ (العليُّ) مرفوع وعلامة رفعه الضمة الظاهرة.</div>"
+          irab: "اسم معطوف على (الْمَغْضُوبِ) مجرور وعلامة جره الياء نيابةً عن الكسرة؛ لأنه جمع مذكر سالم."
         }
       ],
       sentences: [
         {
-          sentence: "(الله لا إله إلا هو الحي القيوم)",
-          irab: "جملة اسمية كبرى ابتدائية لا محل لها من الإعراب."
+          sentence: "(بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ)",
+          irab: "جملة ابتدائية لا محل لها من الإعراب (فعلية على تقدير: أبدأُ بسم الله، أو اسمية على تقدير: ابتدائي بسم الله)."
         },
         {
-          sentence: "(لا إله إلا هو)",
-          irab: "جملة اسمية صغرى في محل رفع خبر أول للمبتدأ (الله)؛ أو في محل رفع خبر ثانٍ إذا قُدِّم (الحيُّ) خبراً أول."
+          sentence: "(الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ...)",
+          irab: "جملة اسمية ابتدائية (أو استئنافية بعد البسملة) لا محل لها من الإعراب."
         },
         {
-          sentence: "(لا تأخذه سنة ولا نوم)",
-          irab: "لها وجهان:<div style='background:#f0f9ff;border-right:4px solid #0284c7;border-radius:8px;padding:8px 12px;margin:6px 0;color:#0369a1;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الأول:</b> جملة فعلية استئنافية لا محل لها من الإعراب (لبيان قيوميته وتنزيهه).</div><div style='background:#ecfdf5;border-right:4px solid #059669;border-radius:8px;padding:8px 12px;margin:6px 0;color:#047857;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الثاني:</b> جملة فعلية في محل رفع خبر ثانٍ (أو ثالث) للمبتدأ (الله).</div>"
+          sentence: "(إِيَّاكَ نَعْبُدُ)",
+          irab: "جملة فعلية استئنافية (مبينة لنتيجة الثناء على الله والالتفات من الغيبة إلى الخطاب) لا محل لها من الإعراب."
         },
         {
-          sentence: "(له ما في السماوات وما في الأرض)",
-          irab: "لها وجهان:<div style='background:#f0f9ff;border-right:4px solid #0284c7;border-radius:8px;padding:8px 12px;margin:6px 0;color:#0369a1;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الأول:</b> جملة اسمية استئنافية لا محل لها من الإعراب.</div><div style='background:#ecfdf5;border-right:4px solid #059669;border-radius:8px;padding:8px 12px;margin:6px 0;color:#047857;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الثاني:</b> جملة اسمية في محل رفع خبر آخر للمبتدأ (الله).</div>"
+          sentence: "(وَإِيَّاكَ نَسْتَعِينُ)",
+          irab: "جملة فعلية معطوفة على جملة (إِيَّاكَ نَعْبُدُ) لا محل لها من الإعراب."
         },
         {
-          sentence: "(من ذا الذي يشفع عنده إلا بإذنه)",
-          irab: "جملة اسمية استئنافية لا محل لها من الإعراب (جاءت لتأكيد انفراده بالملك والسلطان)."
+          sentence: "(اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ)",
+          irab: "جملة فعلية (طلبية للدعاء) استئنافية لا محل لها من الإعراب (وقيل: بدل من جملة نستعين باعتبارها بياناً للمستعان فيه)."
         },
         {
-          sentence: "(يشفع عنده إلا بإذنه)",
-          irab: "جملة فعلية صلة الموصول (الذي) لا محل لها من الإعراب."
-        },
-        {
-          sentence: "(يعلم ما بين أيديهم وما خلفهم)",
-          irab: "لها وجهان:<div style='background:#f0f9ff;border-right:4px solid #0284c7;border-radius:8px;padding:8px 12px;margin:6px 0;color:#0369a1;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الأول:</b> جملة فعلية استئنافية لا محل لها من الإعراب (تعليل لنفي الشفاعة إلا بإذنه).</div><div style='background:#ecfdf5;border-right:4px solid #059669;border-radius:8px;padding:8px 12px;margin:6px 0;color:#047857;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الثاني:</b> جملة فعلية في محل رفع خبر آخر للمبتدأ (الله).</div>"
-        },
-        {
-          sentence: "(ولا يحيطون بشيء من علمه إلا بما شاء)",
-          irab: "جملة فعلية معطوفة على جملة (يعلم...) لا محل لها من الإعراب (أو في محل رفع إن عُطفت على الخبر)."
-        },
-        {
-          sentence: "(شاء)",
-          irab: "جملة فعلية صلة الموصول (ما) لا محل لها من الإعراب (وإن جُعلت ما مصدرية فهي معها في تأويل مصدر مجرور)."
-        },
-        {
-          sentence: "(وسع كرسيه السماوات والأرض)",
-          irab: "لها وجهان:<div style='background:#f0f9ff;border-right:4px solid #0284c7;border-radius:8px;padding:8px 12px;margin:6px 0;color:#0369a1;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الأول:</b> جملة فعلية استئنافية لا محل لها من الإعراب — <i>وهو الأشهر</i>.</div><div style='background:#ecfdf5;border-right:4px solid #059669;border-radius:8px;padding:8px 12px;margin:6px 0;color:#047857;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الثاني:</b> جملة فعلية في محل رفع خبر آخر للمبتدأ (الله).</div>"
-        },
-        {
-          sentence: "(ولا يئوده حفظهما)",
-          irab: "جملة فعلية معطوفة على جملة (وسع كرسيه...) تأخذ حكمها (لا محل لها من الإعراب)."
-        },
-        {
-          sentence: "(وهو العلي العظيم)",
-          irab: "جملة اسمية استئنافية (تذييلية مقررة لمضمون ما سبق) لا محل لها من الإعراب."
+          sentence: "(أَنْعَمْتَ عَلَيْهِمْ)",
+          irab: "جملة فعلية صلة الموصول (الَّذِينَ) لا محل لها من الإعراب."
         }
+      ]
+    };
+
+    const kursData = {
+      ayah: "الله لا إله إلا هو الحي القيوم ۚ لا تأخذه سنة ولا نوم ۚ له ما في السماوات وما في الأرض ۗ من ذا الذي يشفع عنده إلا بإذنه ۚ يعلم ما بين أيديهم وما خلفهم ۖ ولا يحيطون بشيء من علمه إلا بما شاء ۚ وسع كرسيه السماوات والأرض ۖ ولا يئوده حفظهما ۚ وهو العلي العظيم",
+      reference: "سورة البقرة - آية 255 (آية الكرسي كاملة)",
+      words: [
+        { word: "اللهُ", type: "noun", irab: "لفظ الجلالة، مبتدأ مرفوع وعلامة رفعه الضمة الظاهرة على آخره." },
+        { word: "لا", type: "particle", irab: "نافية للجنس تعمل عمل (إنّ)، مبنية على السكون لا محل لها من الإعراب." },
+        { word: "إلهَ", type: "noun", irab: "اسم (لا) النافية للجنس مبني على الفتح في محل نصب، وخبرها محذوف وجوباً تقديره (موجودٌ) أو (بحقٍّ)." },
+        { word: "إلا", type: "particle", irab: "حرف استثناء ملغى (أداة حصر) مبني على السكون لا محل له من الإعراب." },
+        { word: "هوَ", type: "pronoun", irab: "ضمير منفصل مبني على الفتح في محل رفع بدل من الضمير المستتر في خبر (لا) المحذوف." },
+        { word: "الحيُّ", type: "noun", irab: "خبر أول للمبتدأ (الله) مرفوع وعلامة رفعه الضمة الظاهرة." },
+        { word: "القيومُ", type: "noun", irab: "خبر ثانٍ للمبتدأ (الله) مرفوع وعلامة رفعه الضمة الظاهرة." }
+      ],
+      sentences: [
+        { sentence: "(الله لا إله إلا هو الحي القيوم)", irab: "جملة اسمية كبرى ابتدائية لا محل لها من الإعراب." },
+        { sentence: "(لا إله إلا هو)", irab: "جملة اسمية صغرى في محل رفع خبر أول للمبتدأ (الله)." }
       ]
     };
 
@@ -1161,10 +1144,10 @@
 
     const defaultTemplates = [
       {
-        id: 'tpl_kursi',
-        title: 'آية الكرسي كاملة - بطاقات الأوجه الإعرابية الفاخرة (البقرة: 255)',
+        id: 'tpl_fatiha',
+        title: 'سورة الفاتحة كاملة - بطاقات الأوجه الإعرابية الفاخرة الموثقة بالمصادر',
         isDefault: true,
-        data: kursData
+        data: fatihaData
       }
     ];
 
@@ -1177,9 +1160,183 @@
     };
 
     const sampleData = {
+      fatiha: fatihaData,
       kursi: kursData,
       ikhlas: ikhlasData
     };
+
+    /* ================= دوال التعديل المباشر في الجداول والعنوان ================= */
+
+    function openHeaderEditModal() {
+      if (documentParts.length === 0) return;
+      const mergedAyah = documentParts.map(p => (p.ayah || '').replace(/[﴿﴾]/g, '').trim()).filter(Boolean).join(' ۝ ');
+      const mergedRef = document.getElementById('displayReference').textContent || '';
+      document.getElementById('editHeaderAyahInput').value = mergedAyah;
+      document.getElementById('editHeaderRefInput').value = mergedRef;
+      document.getElementById('headerEditModal').classList.remove('hidden');
+    }
+
+    function closeHeaderEditModal() {
+      document.getElementById('headerEditModal').classList.add('hidden');
+    }
+
+    function saveHeaderEdit() {
+      const newAyah = document.getElementById('editHeaderAyahInput').value.trim();
+      const newRef = document.getElementById('editHeaderRefInput').value.trim();
+      if (documentParts.length > 0) {
+        documentParts[0].ayah = newAyah;
+        documentParts[0].reference = newRef;
+        if (documentParts.length > 1) {
+          for (let i = 1; i < documentParts.length; i++) {
+            documentParts[i].ayah = '';
+            documentParts[i].reference = '';
+          }
+        }
+      }
+      closeHeaderEditModal();
+      rebuildDocumentView();
+      syncJsonBoxIfVisible();
+    }
+
+    function openWordModal(partIdx, itemIdx) {
+      const wordObj = documentParts[partIdx]?.words?.[itemIdx];
+      if (!wordObj) return;
+      document.getElementById('wordModalTitle').textContent = `تعديل إعراب كلمة: ${wordObj.word}`;
+      document.getElementById('wordModalPartIdx').value = partIdx;
+      document.getElementById('wordModalItemIdx').value = itemIdx;
+      document.getElementById('wordModalWordInput').value = wordObj.word || '';
+      document.getElementById('wordModalTypeInput').value = wordObj.type || 'noun';
+      document.getElementById('wordModalIrabInput').value = wordObj.irab || '';
+      document.getElementById('wordModal').classList.remove('hidden');
+    }
+
+    function openAddWordModal() {
+      if (documentParts.length === 0) return;
+      const lastPartIdx = documentParts.length - 1;
+      document.getElementById('wordModalTitle').textContent = 'إضافة كلمة جديدة للجدول';
+      document.getElementById('wordModalPartIdx').value = lastPartIdx;
+      document.getElementById('wordModalItemIdx').value = -1;
+      document.getElementById('wordModalWordInput').value = '';
+      document.getElementById('wordModalTypeInput').value = 'noun';
+      document.getElementById('wordModalIrabInput').value = '';
+      document.getElementById('wordModal').classList.remove('hidden');
+    }
+
+    function closeWordModal() {
+      document.getElementById('wordModal').classList.add('hidden');
+    }
+
+    function insertCardSnippetToWord() {
+      const textarea = document.getElementById('wordModalIrabInput');
+      const snippet = `<div style='background:#f0f9ff;border-right:4px solid #0284c7;border-radius:8px;padding:8px 12px;margin:6px 0;color:#0369a1;box-shadow:0 1px 2px rgba(0,0,0,0.04);'><b>❖ الوجه الأول:</b> اكتب الإعراب هنا.<br><span style='font-size:0.85em;color:#dc2626;'>📖 <b>المصدر:</b> اكتب المصدر هنا.</span></div>`;
+      textarea.value += (textarea.value ? '\n' : '') + snippet;
+    }
+
+    function saveWordModal() {
+      const partIdx = parseInt(document.getElementById('wordModalPartIdx').value, 10);
+      const itemIdx = parseInt(document.getElementById('wordModalItemIdx').value, 10);
+      const word = document.getElementById('wordModalWordInput').value.trim();
+      const type = document.getElementById('wordModalTypeInput').value;
+      const irab = document.getElementById('wordModalIrabInput').value.trim();
+
+      if (!word || !irab) {
+        showMessage('يرجى كتابة الكلمة وإعرابها قبل الحفظ.');
+        return;
+      }
+
+      if (!documentParts[partIdx].words) documentParts[partIdx].words = [];
+
+      if (itemIdx === -1) {
+        documentParts[partIdx].words.push({ word, type, irab });
+      } else {
+        documentParts[partIdx].words[itemIdx] = { word, type, irab };
+      }
+
+      hideMessage();
+      closeWordModal();
+      rebuildDocumentView();
+      syncJsonBoxIfVisible();
+    }
+
+    function deleteWordItem(partIdx, itemIdx) {
+      if (!documentParts[partIdx]?.words) return;
+      documentParts[partIdx].words.splice(itemIdx, 1);
+      rebuildDocumentView();
+      syncJsonBoxIfVisible();
+    }
+
+    function openSentenceModal(partIdx, itemIdx) {
+      const sentObj = documentParts[partIdx]?.sentences?.[itemIdx];
+      if (!sentObj) return;
+      document.getElementById('sentenceModalTitle').textContent = 'تعديل إعراب الجملة';
+      document.getElementById('sentenceModalPartIdx').value = partIdx;
+      document.getElementById('sentenceModalItemIdx').value = itemIdx;
+      document.getElementById('sentenceModalTextInput').value = sentObj.sentence || '';
+      document.getElementById('sentenceModalIrabInput').value = sentObj.irab || '';
+      document.getElementById('sentenceModal').classList.remove('hidden');
+    }
+
+    function openAddSentenceModal() {
+      if (documentParts.length === 0) return;
+      const lastPartIdx = documentParts.length - 1;
+      document.getElementById('sentenceModalTitle').textContent = 'إضافة جملة جديدة للجدول';
+      document.getElementById('sentenceModalPartIdx').value = lastPartIdx;
+      document.getElementById('sentenceModalItemIdx').value = -1;
+      document.getElementById('sentenceModalTextInput').value = '';
+      document.getElementById('sentenceModalIrabInput').value = '';
+      document.getElementById('sentenceModal').classList.remove('hidden');
+    }
+
+    function closeSentenceModal() {
+      document.getElementById('sentenceModal').classList.add('hidden');
+    }
+
+    function saveSentenceModal() {
+      const partIdx = parseInt(document.getElementById('sentenceModalPartIdx').value, 10);
+      const itemIdx = parseInt(document.getElementById('sentenceModalItemIdx').value, 10);
+      const sentence = document.getElementById('sentenceModalTextInput').value.trim();
+      const irab = document.getElementById('sentenceModalIrabInput').value.trim();
+
+      if (!sentence || !irab) {
+        showMessage('يرجى كتابة الجملة وإعرابها قبل الحفظ.');
+        return;
+      }
+
+      if (!documentParts[partIdx].sentences) documentParts[partIdx].sentences = [];
+
+      if (itemIdx === -1) {
+        documentParts[partIdx].sentences.push({ sentence, irab });
+      } else {
+        documentParts[partIdx].sentences[itemIdx] = { sentence, irab };
+      }
+
+      hideMessage();
+      closeSentenceModal();
+      rebuildDocumentView();
+      syncJsonBoxIfVisible();
+    }
+
+    function deleteSentenceItem(partIdx, itemIdx) {
+      if (!documentParts[partIdx]?.sentences) return;
+      documentParts[partIdx].sentences.splice(itemIdx, 1);
+      rebuildDocumentView();
+      syncJsonBoxIfVisible();
+    }
+
+    function loadCurrentDocToEditor() {
+      if (!documentParts || documentParts.length === 0) return;
+      const payload = documentParts.length === 1 ? documentParts[0] : documentParts;
+      document.getElementById('jsonInput').value = JSON.stringify(payload, null, 2);
+    }
+
+    function syncJsonBoxIfVisible() {
+      const box = document.getElementById('jsonInput');
+      if (box && box.value.trim() !== '') {
+        loadCurrentDocToEditor();
+      }
+    }
+
+    /* ================= الوظائف المساعدة والسحابية ================= */
 
     function showMessage(msg) {
       const box = document.getElementById('messageBox');
@@ -1324,15 +1481,17 @@
       return [...defaultTemplates, ...cloudItems];
     }
 
-    async function saveCurrentToVault() {
+    async function saveCurrentToVault(fromQuickBtn = false) {
       if (!documentParts || documentParts.length === 0) {
         showMessage('لا يوجد مستند معروض حالياً لحفظه.');
         return;
       }
-      const btn = document.getElementById('saveCloudBtn');
-      const oldHtml = btn.innerHTML;
-      btn.disabled = true;
-      btn.innerHTML = '<span>⏳</span><span>جاري الحفظ في السحابة...</span>';
+      const btn = document.getElementById(fromQuickBtn ? 'quickSaveBtn' : 'saveCloudBtn');
+      const oldHtml = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span>⏳</span><span>جاري الحفظ في السحابة...</span>';
+      }
 
       const refTitle = document.getElementById('displayReference').textContent || 'مصفوفة محفوظة';
       const newItem = {
@@ -1348,14 +1507,18 @@
           await saveCloudViaRest(newItem);
         }
         hideMessage();
-        btn.innerHTML = '<span>✅</span><span>تم الحفظ في السحابة!</span>';
-        setTimeout(() => {
+        if (btn) {
+          btn.innerHTML = '<span>✅</span><span>تم الحفظ في السحابة!</span>';
+          setTimeout(() => {
+            btn.disabled = false;
+            btn.innerHTML = oldHtml;
+          }, 1800);
+        }
+      } catch (e) {
+        if (btn) {
           btn.disabled = false;
           btn.innerHTML = oldHtml;
-        }, 1800);
-      } catch (e) {
-        btn.disabled = false;
-        btn.innerHTML = oldHtml;
+        }
         showMessage(`تعذر الحفظ في السحابة! السبب: ${e.message || e.code || 'تأكد من الاتصال بالإنترنت وقواعد Firestore'}`);
       }
     }
@@ -1541,16 +1704,17 @@
       }
       hideMessage();
       rebuildDocumentView();
+      loadCurrentDocToEditor();
     }
 
     function shareVaultItemDirectly(id) {
       loadVaultItemToView(id);
-      if (id === 'tpl_kursi') {
+      if (id === 'tpl_fatiha') {
         const baseUrl = window.location.href.split('#')[0].split('?')[0];
-        const shareUrl = `${baseUrl}#view=kursi`;
+        const shareUrl = `${baseUrl}#view=fatiha`;
         const modal = document.getElementById('shareLinkModal');
         document.getElementById('generatedShareUrlInput').value = shareUrl;
-        document.getElementById('shareLinkNote').textContent = 'هذا رابط مباشر قصير لآية الكرسي المعربة في وضع العرض الفاخر (للقراءة فقط).';
+        document.getElementById('shareLinkNote').textContent = 'هذا رابط مباشر قصير لسورة الفاتحة المعربة في وضع العرض الفاخر (للقراءة فقط).';
         modal.classList.remove('hidden');
         copyTextFallback(shareUrl, 'copyShareUrlManualBtn', 'نسخ الرابط');
       } else {
@@ -1636,8 +1800,8 @@
           documentParts = [newData];
         }
 
-        document.getElementById('jsonInput').value = '';
         rebuildDocumentView();
+        loadCurrentDocToEditor();
       } catch (err) {
         showMessage('تعذر قراءة المصفوفة! تأكد من نسخ الكود كاملاً وبشكل صحيح (يبدأ بـ { وينتهي بـ }).');
       }
@@ -1650,15 +1814,17 @@
       documentParts[index] = documentParts[targetIndex];
       documentParts[targetIndex] = temp;
       rebuildDocumentView();
+      syncJsonBoxIfVisible();
     }
 
     function removePart(index) {
       documentParts.splice(index, 1);
       if (documentParts.length === 0) {
-        loadSample('kursi');
+        loadSample('fatiha');
         return;
       }
       rebuildDocumentView();
+      syncJsonBoxIfVisible();
     }
 
     function updatePartsManagerUI() {
@@ -1700,6 +1866,8 @@
     function rebuildDocumentView() {
       updatePartsManagerUI();
 
+      const isReadOnly = document.body.classList.contains('royal-reader-mode');
+
       const mergedAyah = documentParts
         .map(p => (p.ayah || '').replace(/[﴿﴾]/g, '').trim())
         .filter(Boolean)
@@ -1710,12 +1878,18 @@
         const ref = (p.reference || '').replace(/\s*\(الجزء.*?\)/g, '').trim();
         if (ref && !uniqueRefs.includes(ref)) uniqueRefs.push(ref);
       });
-      const mergedRef = uniqueRefs.join(' | ') || 'آية كريمة';
+      const mergedRef = uniqueRefs.join(' | ') || 'سورة كريمة';
 
       const displayAyahEl = document.getElementById('displayAyah');
       const displayRefEl = document.getElementById('displayReference');
       if (displayAyahEl) displayAyahEl.textContent = `﴿${mergedAyah}﴾`;
       if (displayRefEl) displayRefEl.textContent = mergedRef;
+
+      // التحكم بإظهار أعمدة الإجراءات حسب وضع القراءة أو التحرير
+      const wordsActionHead = document.getElementById('wordsActionColHead');
+      const sentencesActionHead = document.getElementById('sentencesActionColHead');
+      if (wordsActionHead) wordsActionHead.style.display = isReadOnly ? 'none' : '';
+      if (sentencesActionHead) sentencesActionHead.style.display = isReadOnly ? 'none' : '';
 
       const wordsBody = document.getElementById('wordsTableBody');
       if (wordsBody) {
@@ -1726,7 +1900,7 @@
             const headerTr = document.createElement('tr');
             headerTr.className = 'bg-amber-50/80 border-y border-amber-200/80';
             headerTr.innerHTML = `
-              <td colspan="2" class="px-4 py-2 text-xs font-bold text-amber-950">
+              <td colspan="${isReadOnly ? 2 : 3}" class="px-4 py-2 text-xs font-bold text-amber-950">
                 الجزء (${partIdx + 1}): ${part.reference || ''} — <span class="font-quran text-sm text-slate-700">${(part.ayah || '').replace(/[﴿﴾]/g, '')}</span>
               </td>
             `;
@@ -1747,6 +1921,14 @@
             tr.innerHTML = `
               <td class="p-4 font-quran font-bold ${colorClass} text-xl sm:text-2xl align-top">${item.word}</td>
               <td class="p-4 text-slate-950 font-medium text-base sm:text-[17px] leading-relaxed">${formattedIrab}</td>
+              ${!isReadOnly ? `
+                <td class="p-3 align-top text-center no-print">
+                  <div class="flex items-center justify-center gap-1">
+                    <button type="button" onclick="openWordModal(${partIdx}, ${index})" class="p-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-xs font-bold cursor-pointer" title="تعديل إعراب هذه الكلمة">✏️</button>
+                    <button type="button" onclick="deleteWordItem(${partIdx}, ${index})" class="p-1.5 bg-red-50 hover:bg-red-100 text-red-700 rounded-lg text-xs font-bold cursor-pointer" title="حذف الكلمة">🗑️</button>
+                  </div>
+                </td>
+              ` : ''}
             `;
             wordsBody.appendChild(tr);
           });
@@ -1763,7 +1945,7 @@
               const headerTr = document.createElement('tr');
               headerTr.className = 'bg-amber-50/80 border-y border-amber-200/80';
               headerTr.innerHTML = `
-                <td colspan="2" class="px-4 py-2 text-xs font-bold text-amber-950">
+                <td colspan="${isReadOnly ? 2 : 3}" class="px-4 py-2 text-xs font-bold text-amber-950">
                   جمل الجزء (${partIdx + 1}): ${part.reference || ''}
                 </td>
               `;
@@ -1777,6 +1959,14 @@
               tr.innerHTML = `
                 <td class="p-4 font-quran font-bold text-teal-800 text-lg sm:text-xl align-top">${item.sentence}</td>
                 <td class="p-4 text-slate-950 font-medium text-base sm:text-[17px] leading-relaxed">${item.irab}</td>
+                ${!isReadOnly ? `
+                  <td class="p-3 align-top text-center no-print">
+                    <div class="flex items-center justify-center gap-1">
+                      <button type="button" onclick="openSentenceModal(${partIdx}, ${index})" class="p-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-xs font-bold cursor-pointer" title="تعديل إعراب هذه الجملة">✏️</button>
+                      <button type="button" onclick="deleteSentenceItem(${partIdx}, ${index})" class="p-1.5 bg-red-50 hover:bg-red-100 text-red-700 rounded-lg text-xs font-bold cursor-pointer" title="حذف الجملة">🗑️</button>
+                    </div>
+                  </td>
+                ` : ''}
               `;
               sentencesBody.appendChild(tr);
             });
@@ -1800,10 +1990,9 @@
         if (warnBox) warnBox.classList.remove('hidden');
       }
 
-      // التحقق أولاً هل الصفحة مفتوحة عبر رابط مشاركة للقراءة فقط
       const isShared = await checkIncomingShareLink();
       if (!isShared) {
-        loadSample('kursi');
+        loadSample('fatiha');
       }
     });
   </script>
