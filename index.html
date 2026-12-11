@@ -319,7 +319,8 @@
           <table class="w-full text-right border-collapse">
             <thead>
               <tr id="wordsTableHeadRow" class="bg-blue-900 text-white text-sm sm:text-base">
-                <th class="p-3.5 w-1/4 sm:w-1/5 font-bold">الكلمة</th>
+                <th class="p-3.5 w-1/5 font-bold">الكلمة</th>
+                <th class="p-3.5 min-w-[260px] font-bold">الشاهد في سياق الكلمة</th>
                 <th class="p-3.5 font-bold">الإعراب المفصل والأوجه النحوية</th>
                 <th id="wordsActionColHead" class="p-3.5 w-24 text-center font-bold no-print">إجراءات</th>
               </tr>
@@ -1939,6 +1940,38 @@
       });
     }
 
+
+    function escapeContextHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+
+    function normalizeContextWord(value) {
+      return String(value || '')
+        .normalize('NFC')
+        .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
+        .replace(/[﴿﴾۝۞،؛؟!.,:()[\]{}«»"'ـ]/g, '')
+        .trim();
+    }
+
+    function renderWordContext(ayah, targetWord) {
+      const source = String(ayah || '').replace(/[﴿﴾]/g, '').trim();
+      if (!source) return '<span class="text-slate-400 text-sm">لا يوجد شاهد قرآني مرفق</span>';
+
+      const target = normalizeContextWord(targetWord);
+      const pieces = source.split(/(\s+)/);
+      const marked = pieces.map(piece => {
+        if (!piece || /^\s+$/.test(piece)) return escapeContextHtml(piece);
+        const clean = normalizeContextWord(piece);
+        return clean && clean === target
+          ? `<mark class="rounded-md bg-amber-200 text-rose-800 px-1.5 py-0.5 font-extrabold ring-1 ring-amber-400">${escapeContextHtml(piece)}</mark>`
+          : escapeContextHtml(piece);
+      }).join('');
+
+      return `<div class="font-quran text-lg leading-loose text-slate-800 whitespace-normal break-words" dir="rtl">﴿${marked}﴾</div>`;
+    }
+
     function rebuildDocumentView() {
       updatePartsManagerUI();
 
@@ -1976,7 +2009,7 @@
             const headerTr = document.createElement('tr');
             headerTr.className = 'bg-amber-50/80 border-y border-amber-200/80';
             headerTr.innerHTML = `
-              <td colspan="${isReadOnly ? 2 : 3}" class="px-4 py-2 text-xs font-bold text-amber-950">
+              <td colspan="${isReadOnly ? 3 : 4}" class="px-4 py-2 text-xs font-bold text-amber-950">
                 الجزء (${partIdx + 1}): ${part.reference || ''} — <span class="font-quran text-sm text-slate-700">${(part.ayah || '').replace(/[﴿﴾]/g, '')}</span>
               </td>
             `;
@@ -1996,6 +2029,7 @@
             tr.className = `${rowBg} hover:bg-amber-50/40 transition-colors`;
             tr.innerHTML = `
               <td class="p-4 font-quran font-bold ${colorClass} text-xl sm:text-2xl align-top">${item.word}</td>
+              <td class="p-4 align-top bg-sky-50/50">${renderWordContext(part.ayah, item.word)}</td>
               <td class="p-4 text-slate-950 font-medium text-base sm:text-[17px] leading-relaxed">${formattedIrab}</td>
               ${!isReadOnly ? `
                 <td class="p-3 align-top text-center no-print">
