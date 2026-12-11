@@ -462,7 +462,7 @@
       </header>
       <div class="p-4 sm:p-6 space-y-4">
         <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-sm text-amber-950 leading-relaxed">
-          اختر نوع البحث، وأدخل بياناته، ثم أنشئ طلبًا علميًا جاهزًا. يمكنك فتحه في محادثة مؤقتة في ChatGPT، وبعد استلام المصفوفة أعد لصقها هنا لإضافتها إلى مكتبتك.
+          اختر نوع البحث وأدخل بياناته، ثم افتح محادثة ChatGPT والطلب مُدرج فيها تلقائيًا؛ لن تحتاج إلى نسخه أو لصقه يدويًا. وبعد استلام المصفوفة أعد لصقها هنا لإضافتها إلى مكتبتك.
         </div>
         <div>
           <label class="block text-sm font-extrabold text-slate-800 mb-2">ماذا تريد من المساعد؟</label>
@@ -496,13 +496,14 @@
           <button onclick="resetQuranAssistant()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-4 py-2.5 rounded-xl">طلب جديد</button>
         </div>
         <div id="qaPromptPanel" class="hidden border border-teal-200 bg-teal-50 rounded-xl p-3 space-y-3">
-          <div class="flex items-center justify-between gap-2"><strong class="text-teal-950 text-sm">الطلب جاهز للمحادثة</strong><span class="text-[11px] text-teal-800">انسخه ثم افتح محادثة مؤقتة</span></div>
-          <textarea id="qaPromptOutput" rows="10" dir="rtl" class="w-full border border-teal-200 rounded-lg p-3 text-sm leading-7 bg-white"></textarea>
+          <div class="flex flex-wrap items-center justify-between gap-2"><strong class="text-teal-950 text-sm">📋 مربع الطلب الجاهز للنسخ</strong><span class="text-[11px] text-teal-800">يمكنك نسخه أو فتحه مباشرة في ChatGPT</span></div>
+          <textarea id="qaPromptOutput" rows="10" dir="rtl" readonly onclick="this.select()" class="w-full border-2 border-teal-300 rounded-lg p-3 text-sm leading-7 bg-white focus:ring-2 focus:ring-teal-500" placeholder="بعد إنشاء الطلب سيظهر هنا كاملًا، ويمكنك الضغط داخل المربع لتحديده ونسخه."></textarea>
           <div class="flex flex-wrap gap-2">
-            <button onclick="copyQuranAssistantPrompt()" class="bg-teal-800 hover:bg-teal-900 text-white font-bold px-4 py-2 rounded-lg">نسخ الطلب</button>
-            <button onclick="openChatGPTTemporaryGuide()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-4 py-2 rounded-lg">فتح ChatGPT</button>
+            <button onclick="openChatGPTWithPrompt()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-4 py-2 rounded-lg">🚀 افتح محادثة والطلب جاهز</button>
+            <button onclick="copyQuranAssistantPrompt()" class="bg-teal-800 hover:bg-teal-900 text-white font-bold px-4 py-2 rounded-lg">📋 نسخ الطلب الجاهز</button>
+            <button onclick="selectQuranAssistantPrompt()" class="bg-white border border-teal-300 hover:bg-teal-50 text-teal-900 font-bold px-4 py-2 rounded-lg">تحديد النص</button>
           </div>
-          <p class="text-xs text-teal-900 leading-relaxed">لجعل المحادثة غير محفوظة في سجل محادثاتك، اختر «محادثة مؤقتة» في ChatGPT قبل لصق الطلب. لا يستطيع ملف HTML التحكم في وضع المحادثة أو الوصول إلى حسابك مباشرة.</p>
+          <p class="text-xs text-teal-900 leading-relaxed">سيفتح ChatGPT والطلب مكتوب في خانة الرسالة تلقائيًا. حتى لا تُحفظ الجلسة في سجل محادثاتك، فعّل «محادثة مؤقتة» داخل ChatGPT قبل إرسال الطلب. لا يمكن لصفحة HTML تفعيل الوضع المؤقت تلقائيًا أو التحكم بحسابك.</p>
         </div>
         <div class="border-t border-slate-200 pt-4 space-y-2">
           <h3 class="font-extrabold text-slate-800">إضافة مصفوفة الإعراب الناتجة إلى المكتبة</h3>
@@ -2086,16 +2087,58 @@
       if(val('qaWord')) details.push('الكلمة أو التركيب: '+val('qaWord'));
       if(val('qaExtra')) details.push('تفاصيل إضافية: '+val('qaExtra'));
       if(task==='custom'&&!val('qaExtra')) { setQASatus('اكتب طلبك المفتوح في خانة التفاصيل أولاً.',false); return; }
-      const schema=`أخرج النتيجة النهائية في JSON صالح فقط، دون Markdown أو سياج كود، وبالبنية التي يقبلها الملف: {"reference":"اسم السورة والآيات أو نطاق البحث","ayah":"نص الآية أو النصوص محل البحث","words":[{"word":"الكلمة القرآنية","type":"noun أو verb أو particle أو pronoun","irab":"الإعراب المفصل، ويمكن استخدام HTML بسيط مثل <br> للفصل بين الأوجه"}],"sentences":[{"sentence":"الجملة أو التركيب","irab":"إعراب الجملة ومحلها ووجه الاستشهاد"}]}. إذا تعددت الوحدات فأخرج مصفوفة JSON من هذه الكائنات. لا تغيّر أسماء الحقول ولا تحذف words حتى إن كانت فارغة.`;
+      const schema=`أخرج النتيجة النهائية في JSON صالح فقط، دون Markdown أو سياج كود، وبنفس القالب البنيوي والتنسيقي الآتي، مع الالتزام بأسماء الحقول حرفياً:
+{
+  "ayah": "نص الآية أو الآيات كاملاً مضبوطاً",
+  "reference": "السورة ورقم الآيات أو نطاقها",
+  "words": [
+    {
+      "word": "الكلمة كما وردت في المصحف",
+      "type": "noun أو verb أو particle أو pronoun",
+      "irab": "الإعراب التفصيلي للكلمة، ويجوز تضمين HTML آمن للتنسيق"
+    }
+  ],
+  "sentences": [
+    {
+      "sentence": "الجملة أو التركيب القرآني",
+      "irab": "إعراب الجملة وبيان محلها من الإعراب أو أنها لا محل لها، مع التعليل عند الحاجة"
+    }
+  ]
+}
+
+قواعد التنسيق الإلزامية:
+1) اجعل كل كلمة قرآنية وحدة مستقلة في مصفوفة words، بالترتيب نفسه في الآية، ولا تجمع كلمتين في بطاقة واحدة إلا إذا كان اللفظ لا يتجزأ إعرابياً، مع بيان أجزائه داخل إعرابه.
+2) اكتب الإعراب كاملاً: نوع الكلمة، وموقعها، وحالتها الإعرابية أو بناؤها، والعلامة، والعامل، والمتعلقات، وما يلزم من تفصيل.
+3) إذا كان للكلمة أكثر من وجه، فابدأ بتمهيد موجز ثم اعرض كل وجه في بطاقة HTML مستقلة، على نمط المثال الآتي، مع تغيير اللون بين الأوجه عند تعددها:
+<div style='background:#f0f9ff;border-right:4px solid #0284c7;border-radius:8px;padding:8px 12px;margin:6px 0;color:#0369a1;'><b>❖ الوجه الأول:</b> نص الوجه الإعرابي وبيان علته، مع التنبيه إلى الراجح إن ثبت.</div>
+<div style='background:#ecfdf5;border-right:4px solid #059669;border-radius:8px;padding:8px 12px;margin:6px 0;color:#047857;'><b>❖ الوجه الثاني:</b> نص الوجه الإعرابي وبيان علته.</div>
+<div style='background:#f5f3ff;border-right:4px solid #7c3aed;border-radius:8px;padding:8px 12px;margin:6px 0;color:#5b21b6;'><b>❖ الوجه الثالث:</b> نص الوجه الإعرابي وبيان علته.</div>
+4) أدرج مصدر كل وجه داخل بطاقته في سطر مستقل، مثلاً: <span style='font-size:0.85em;color:#dc2626;'>📖 <b>المصدر:</b> اسم الكتاب والمؤلف، مع الجزء والصفحة إن تحققت منهما.</span> لا تخترع مصدراً أو جزءاً أو صفحة. إذا لم تتحقق من المصدر فصرّح بذلك ولا تنسب القول.
+5) استخدم <br> للفصل بين أجزاء الكلمة، ويمكن استخدام div وspan وb وi مع تنسيقات inline بسيطة كما في النموذج. يجب أن تبقى قيمة irab نصاً واحداً صالحاً داخل JSON، مع تهريب علامات الاقتباس المزدوجة والالتزام بصحة JSON.
+6) املأ sentences بالجمل والتراكيب المهمة، ولا تكتف بإعراب المفردات. بيّن نوع الجملة، ومحلها من الإعراب أو عدمه، وعلاقتها بما قبلها.
+7) لا تحذف أي كلمة من الآية المطلوبة. اجعل words وsentences مصفوفتين موجودتين دائماً، ولو كانت إحداهما فارغة عند عدم انطباقها.
+8) إذا طلبت عدة آيات، فالأفضل إخراج مصفوفة من الكائنات؛ كائن مستقل لكل آية أو وحدة واضحة، مع المحافظة على الحقول الأربعة نفسها.
+9) أخرج JSON فقط قابلاً للنسخ والاستيراد مباشرة، ولا تضع أي تعليق أو مقدمة أو خاتمة خارجه.`;
       const prompt=`أنت باحث متخصص في إعراب القرآن الكريم وعلوم العربية. أجب بمنهج علمي موثق، مع الالتزام بمصحف المدينة النبوية برواية حفص (604 صفحات) عند طلب الصفحات.\n\nنوع المهمة: ${names[task]}\n${details.join('\n')}\n\nضوابط علمية لازمة:\n1) لا تنسب قولاً إلى عالم أو كتاب إلا إذا كنت متيقناً من صحة النسبة. لا تخترع جزءاً أو صفحة أو نصاً.\n2) اذكر أوجه الإعراب المختلفة مستقلة، وبيّن قائل كل وجه ومصدره عند التحقق. ميّز بين المنقول والاستنباط.\n3) لا تدّع استيعاب جميع أقوال العلماء إن لم تتوفر المصادر، وصرّح بما لم يمكن التحقق منه.\n4) في استخراج مسائل صفحة المصحف، تحقق من حدود الصفحة والآيات التابعة لها قبل الاستخراج، واذكر السورة وأرقام الآيات مع كل نتيجة.\n5) في كل كلمة اذكر نوعها، وموقعها، وعلامة إعرابها أو بنائها، والعامل، والمتعلقات، والأوجه والخلاف والترجيح إن وجد مع علته.\n6) لا تخلط بين القراءات المتواترة والشاذة، ونبّه إلى ذلك عند ذكرها.\n7) لا تسقط أي كلمة من الآيات المطلوبة في الإعراب التفصيلي.\n\n${schema}`;
       document.getElementById('qaPromptOutput').value=prompt;
       document.getElementById('qaPromptPanel').classList.remove('hidden');
-      setQASatus('تم إعداد الطلب. انسخه وافتح محادثة مؤقتة في ChatGPT ثم الصقه.',true);
+      setQASatus('ظهر الطلب كاملًا في مربع النسخ. يمكنك نسخه بزر «نسخ الطلب الجاهز» أو فتحه مباشرة في ChatGPT.',true);
     }
+    function selectQuranAssistantPrompt(){const t=document.getElementById('qaPromptOutput');t.focus();t.select();setQASatus('تم تحديد الطلب كاملًا؛ يمكنك نسخه الآن.',true);}
     function setQASatus(message,ok=true){const box=document.getElementById('qaStatus');box.textContent=message;box.className='text-sm rounded-lg p-3 '+(ok?'bg-emerald-50 text-emerald-800 border border-emerald-200':'bg-red-50 text-red-800 border border-red-200');box.classList.remove('hidden');}
-    async function copyQuranAssistantPrompt(){const text=document.getElementById('qaPromptOutput').value;try{await navigator.clipboard.writeText(text);}catch(e){const t=document.getElementById('qaPromptOutput');t.select();document.execCommand('copy');}setQASatus('نُسخ الطلب. افتح محادثة مؤقتة والصقه هناك.',true);}
-    function openChatGPTTemporaryGuide(){copyQuranAssistantPrompt();window.open('https://chatgpt.com/','_blank','noopener');}
-    function copyQuranMatrixFormat(){const txt='أخرج JSON صالحاً وفق هذا النموذج: {"reference":"...","ayah":"...","words":[{"word":"...","type":"noun|verb|particle|pronoun","irab":"..."}],"sentences":[{"sentence":"...","irab":"..."}]}. يمكن إخراج كائن واحد أو مصفوفة من الكائنات. لا تضف أي شرح خارج JSON.';navigator.clipboard?.writeText(txt).then(()=>setQASatus('نُسخت تعليمات تنسيق المصفوفة.',true)).catch(()=>setQASatus(txt,true));}
+    async function copyQuranAssistantPrompt(){const text=document.getElementById('qaPromptOutput').value;try{await navigator.clipboard.writeText(text);}catch(e){const t=document.getElementById('qaPromptOutput');t.select();document.execCommand('copy');}setQASatus('تم نسخ الطلب كاملًا. يمكنك الآن لصقه في أي محادثة، أو فتح ChatGPT مباشرة.',true);}
+    function openChatGPTWithPrompt(){
+      const prompt=document.getElementById('qaPromptOutput')?.value?.trim();
+      if(!prompt){setQASatus('أنشئ الطلب العلمي أولاً.',false);return;}
+      // تمرير الطلب عبر معامل q يملأ خانة الرسالة في ChatGPT دون نسخ/لصق يدوي.
+      const target='https://chatgpt.com/?q='+encodeURIComponent(prompt);
+      const opened=window.open(target,'_blank','noopener,noreferrer');
+      if(!opened){setQASatus('منع المتصفح فتح نافذة جديدة. اسمح بالنوافذ المنبثقة لهذا الملف ثم أعد المحاولة.',false);return;}
+      setQASatus('فُتح ChatGPT والطلب مرفق. فعّل «محادثة مؤقتة» إن أردت عدم حفظها، ثم أرسل الطلب.',true);
+    }
+    // اسم قديم للتوافق مع أي زر أو استدعاء سابق.
+    function openChatGPTTemporaryGuide(){openChatGPTWithPrompt();}
+    function copyQuranMatrixFormat(){const txt='التزم بقالب JSON: {"ayah":"نص الآيات كاملاً","reference":"السورة والآيات","words":[{"word":"الكلمة","type":"noun أو verb أو particle أو pronoun","irab":"إعراب مفصل، والأوجه في بطاقات HTML ملونة مستقلة مع مصدر كل وجه"}],"sentences":[{"sentence":"الجملة","irab":"إعرابها ومحلها"}]}. حافظ على ترتيب الكلمات، ولا تسقط أي كلمة، وأدرج الأوجه المتعددة في بطاقات div ملونة مع سطر مصدر موثق. أخرج JSON صالحاً فقط، ويمكن إخراج مصفوفة من الكائنات عند تعدد الآيات.';navigator.clipboard?.writeText(txt).then(()=>setQASatus('نُسخت تعليمات تنسيق المصفوفة المعتمدة.',true)).catch(()=>setQASatus(txt,true));}
     function importQuranAssistantMatrix(){
       const raw=document.getElementById('qaMatrixInput').value.trim(); if(!raw){setQASatus('الصق مصفوفة JSON أولاً.',false);return;}
       try{
