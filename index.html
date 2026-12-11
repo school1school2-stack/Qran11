@@ -39,6 +39,11 @@
       <div id="royalHeaderOrnament" class="hidden text-amber-300 text-sm tracking-widest mb-1 font-quran">﷽</div>
       <h1 id="mainTitle" class="text-2xl sm:text-3xl font-extrabold tracking-wide mb-1">مُعرب القرآن الكريم التفاعلي</h1>
       <p id="mainSubtitle" class="text-blue-100 text-sm sm:text-base">الإعراب المفصل للمفردات والجمل وفق المعتمد في كتب إعراب القرآن الكريم</p>
+      <div class="no-print mt-4 flex justify-center">
+        <button type="button" onclick="openQuranAssistant()" class="bg-amber-400 hover:bg-amber-300 text-blue-950 font-extrabold px-5 py-2.5 rounded-xl shadow-lg transition flex items-center gap-2">
+          <span>✦</span><span>المساعد الذكي للإعراب والبحث النحوي</span>
+        </button>
+      </div>
       
       <!-- شريط أزرار وضع القراءة والعودة للتحرير -->
       <div id="readerModeTopBar" class="hidden no-print mt-4 flex flex-wrap items-center justify-center gap-2">
@@ -446,6 +451,71 @@
         <button type="button" onclick="saveSentenceModal()" class="px-5 py-2 bg-teal-800 hover:bg-teal-900 text-white text-xs sm:text-sm font-bold rounded-xl shadow cursor-pointer">حفظ التعديلات ✓</button>
       </div>
     </div>
+  </div>
+
+  <!-- مساعد الإعراب والبحث النحوي -->
+  <div id="quranAssistantModal" class="hidden no-print fixed inset-0 z-[100] bg-slate-950/60 backdrop-blur-sm p-2 sm:p-5 overflow-y-auto">
+    <section class="max-w-3xl mx-auto my-3 sm:my-8 bg-white rounded-2xl shadow-2xl overflow-hidden border border-amber-200">
+      <header class="bg-gradient-to-l from-slate-900 via-blue-900 to-teal-800 text-white p-4 sm:p-5 flex items-center justify-between gap-3">
+        <div><h2 class="text-xl font-extrabold">✦ المساعد الذكي للبحث في إعراب القرآن</h2><p class="text-blue-100 text-xs mt-1">مصحف المدينة النبوية – 604 صفحات – رواية حفص</p></div>
+        <button onclick="closeQuranAssistant()" class="text-white/90 hover:bg-white/15 rounded-lg px-3 py-2" aria-label="إغلاق">✕</button>
+      </header>
+      <div class="p-4 sm:p-6 space-y-4">
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-sm text-amber-950 leading-relaxed">
+          اختر نوع البحث، وأدخل بياناته، ثم أنشئ طلبًا علميًا جاهزًا. يمكنك فتحه في محادثة مؤقتة في ChatGPT، وبعد استلام المصفوفة أعد لصقها هنا لإضافتها إلى مكتبتك.
+        </div>
+        <div>
+          <label class="block text-sm font-extrabold text-slate-800 mb-2">ماذا تريد من المساعد؟</label>
+          <select id="qaTask" onchange="updateQuranAssistantFields()" class="w-full border border-slate-300 rounded-xl p-3 bg-white text-slate-900 font-bold">
+            <option value="surah">إعراب سورة كاملة</option>
+            <option value="range">إعراب آيات محددة</option>
+            <option value="ayah">إعراب آية واحدة بالتفصيل</option>
+            <option value="all_faces">جمع الأوجه الإعرابية لآية أو كلمة</option>
+            <option value="scholars">مقارنة أقوال النحاة والمفسرين</option>
+            <option value="page_extract">استخراج مسألة نحوية من صفحة</option>
+            <option value="subject_extract">استخراج باب نحوي من صفحة أو سورة</option>
+            <option value="word_search">البحث عن كلمة أو تركيب نحوي في القرآن</option>
+            <option value="custom">طلب مفتوح – اكتب ما تريد</option>
+          </select>
+        </div>
+        <div id="qaCommonFields" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div id="qaSurahWrap"><label class="block text-xs font-bold text-slate-700 mb-1">السورة</label><input id="qaSurah" class="w-full border border-slate-300 rounded-lg p-2.5" placeholder="مثال: مريم"></div>
+          <div id="qaAyahWrap"><label class="block text-xs font-bold text-slate-700 mb-1">رقم الآية</label><input id="qaAyah" class="w-full border border-slate-300 rounded-lg p-2.5" placeholder="مثال: 12"></div>
+          <div id="qaFromWrap" class="hidden"><label class="block text-xs font-bold text-slate-700 mb-1">من الآية</label><input id="qaFrom" type="number" min="1" class="w-full border border-slate-300 rounded-lg p-2.5" placeholder="1"></div>
+          <div id="qaToWrap" class="hidden"><label class="block text-xs font-bold text-slate-700 mb-1">إلى الآية</label><input id="qaTo" type="number" min="1" class="w-full border border-slate-300 rounded-lg p-2.5" placeholder="10"></div>
+          <div id="qaPageWrap" class="hidden"><label class="block text-xs font-bold text-slate-700 mb-1">رقم الصفحة في مصحف المدينة (1–604)</label><input id="qaPage" type="number" min="1" max="604" class="w-full border border-slate-300 rounded-lg p-2.5" placeholder="100"></div>
+          <div id="qaTopicWrap" class="hidden"><label class="block text-xs font-bold text-slate-700 mb-1">المسألة أو الباب النحوي</label><input id="qaTopic" class="w-full border border-slate-300 rounded-lg p-2.5" placeholder="مثال: المبتدأ والخبر، الحال، المفاعيل"></div>
+          <div id="qaWordWrap" class="hidden"><label class="block text-xs font-bold text-slate-700 mb-1">الكلمة أو التركيب</label><input id="qaWord" class="w-full border border-slate-300 rounded-lg p-2.5" placeholder="اكتب الكلمة أو التركيب"></div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">تفاصيل إضافية (اختياري)</label>
+          <textarea id="qaExtra" rows="3" class="w-full border border-slate-300 rounded-xl p-3" placeholder="مثلاً: أريد جميع الأوجه مع عزو كل قول لمصدره، وبيان الراجح وأسباب الترجيح..."></textarea>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="buildQuranAssistantPrompt()" class="bg-blue-900 hover:bg-blue-950 text-white font-bold px-4 py-2.5 rounded-xl">إنشاء الطلب العلمي</button>
+          <button onclick="resetQuranAssistant()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-4 py-2.5 rounded-xl">طلب جديد</button>
+        </div>
+        <div id="qaPromptPanel" class="hidden border border-teal-200 bg-teal-50 rounded-xl p-3 space-y-3">
+          <div class="flex items-center justify-between gap-2"><strong class="text-teal-950 text-sm">الطلب جاهز للمحادثة</strong><span class="text-[11px] text-teal-800">انسخه ثم افتح محادثة مؤقتة</span></div>
+          <textarea id="qaPromptOutput" rows="10" dir="rtl" class="w-full border border-teal-200 rounded-lg p-3 text-sm leading-7 bg-white"></textarea>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="copyQuranAssistantPrompt()" class="bg-teal-800 hover:bg-teal-900 text-white font-bold px-4 py-2 rounded-lg">نسخ الطلب</button>
+            <button onclick="openChatGPTTemporaryGuide()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-4 py-2 rounded-lg">فتح ChatGPT</button>
+          </div>
+          <p class="text-xs text-teal-900 leading-relaxed">لجعل المحادثة غير محفوظة في سجل محادثاتك، اختر «محادثة مؤقتة» في ChatGPT قبل لصق الطلب. لا يستطيع ملف HTML التحكم في وضع المحادثة أو الوصول إلى حسابك مباشرة.</p>
+        </div>
+        <div class="border-t border-slate-200 pt-4 space-y-2">
+          <h3 class="font-extrabold text-slate-800">إضافة مصفوفة الإعراب الناتجة إلى المكتبة</h3>
+          <p class="text-xs text-slate-600">بعد أن يعطيك المساعد كود JSON، الصقه هنا. يقبل النظام مصفوفة واحدة أو عدة مصفوفات متوافقة مع بنية الملف.</p>
+          <textarea id="qaMatrixInput" rows="6" dir="ltr" class="w-full border border-slate-300 rounded-xl p-3 font-mono text-xs" placeholder='الصق هنا كود JSON الذي يبدأ بـ { وينتهي بـ } أو مصفوفة [...]'></textarea>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="importQuranAssistantMatrix()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 py-2.5 rounded-xl">إضافة الإعراب إلى المعروض</button>
+            <button onclick="copyQuranMatrixFormat()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-2.5 rounded-xl">نسخ تعليمات تنسيق المصفوفة</button>
+          </div>
+          <div id="qaStatus" class="hidden text-sm rounded-lg p-3"></div>
+        </div>
+      </div>
+    </section>
   </div>
 
   <!-- Firebase Cloud Firestore SDK (Real-time Sync) -->
@@ -1786,18 +1856,21 @@
           cleaned = cleaned.substring(firstBrace, lastBrace + 1);
         }
 
-        const newData = JSON.parse(cleaned);
-
-        if (!newData.words || !Array.isArray(newData.words)) {
-          throw new Error('تنسيق المصفوفة غير مكتمل.');
+        const parsedData = JSON.parse(cleaned);
+        const newDataList = Array.isArray(parsedData) ? parsedData : [parsedData];
+        if (!newDataList.length || newDataList.some(item => !item || !Array.isArray(item.words))) {
+          throw new Error('تنسيق المصفوفة غير مكتمل؛ يجب أن يحتوي كل جزء على words.');
         }
 
         hideMessage();
 
         if (append && documentParts.length > 0) {
-          documentParts.push(newData);
+          const existingKeys = new Set(documentParts.map(item => (item.reference || '').trim() + '|' + (item.ayah || '').trim()));
+          const freshItems = newDataList.filter(item => !existingKeys.has((item.reference || '').trim() + '|' + (item.ayah || '').trim()));
+          if (!freshItems.length) { showMessage('الأجزاء موجودة بالفعل ولم تتم إضافتها لتجنب التكرار.'); return; }
+          documentParts.push(...freshItems);
         } else {
-          documentParts = [newData];
+          documentParts = newDataList;
         }
 
         rebuildDocumentView();
@@ -1974,6 +2047,74 @@
         });
       }
     }
+
+    /* ================= المساعد الذكي للبحث والإعراب ================= */
+    function openQuranAssistant() {
+      const modal = document.getElementById('quranAssistantModal');
+      if (modal) modal.classList.remove('hidden');
+      updateQuranAssistantFields();
+    }
+    function closeQuranAssistant() { document.getElementById('quranAssistantModal')?.classList.add('hidden'); }
+    function resetQuranAssistant() {
+      ['qaSurah','qaAyah','qaFrom','qaTo','qaPage','qaTopic','qaWord','qaExtra','qaPromptOutput','qaMatrixInput'].forEach(id => { const el=document.getElementById(id); if(el) el.value=''; });
+      document.getElementById('qaPromptPanel').classList.add('hidden');
+      document.getElementById('qaStatus').classList.add('hidden');
+      document.getElementById('qaTask').value='surah'; updateQuranAssistantFields();
+    }
+    function updateQuranAssistantFields() {
+      const task=document.getElementById('qaTask').value;
+      const show=(id,yes)=>document.getElementById(id).classList.toggle('hidden',!yes);
+      show('qaSurahWrap',['surah','range','ayah','all_faces','scholars','subject_extract'].includes(task));
+      show('qaAyahWrap',['ayah','all_faces','scholars'].includes(task));
+      show('qaFromWrap',task==='range'); show('qaToWrap',task==='range');
+      show('qaPageWrap',task==='page_extract'||task==='subject_extract');
+      show('qaTopicWrap',['page_extract','subject_extract'].includes(task));
+      show('qaWordWrap',task==='word_search'||task==='all_faces');
+      const ayahLabel=document.querySelector('#qaAyahWrap label');
+      if(ayahLabel) ayahLabel.textContent=task==='all_faces'?'رقم الآية (اختياري إذا أدخلت كلمة)':'رقم الآية';
+    }
+    function buildQuranAssistantPrompt() {
+      const task=document.getElementById('qaTask').value;
+      const val=id=>document.getElementById(id).value.trim();
+      const names={surah:'إعراب سورة كاملة',range:'إعراب آيات محددة',ayah:'إعراب آية واحدة بالتفصيل',all_faces:'جمع الأوجه الإعرابية',scholars:'مقارنة أقوال النحاة والمفسرين',page_extract:'استخراج مسألة نحوية من صفحة',subject_extract:'استخراج باب نحوي',word_search:'البحث القرآني عن كلمة أو تركيب',custom:'طلب مفتوح'};
+      let details=[];
+      if(val('qaSurah')) details.push('السورة: '+val('qaSurah'));
+      if(val('qaAyah')) details.push('رقم الآية: '+val('qaAyah'));
+      if(task==='range') details.push('نطاق الآيات: من '+(val('qaFrom')||'؟')+' إلى '+(val('qaTo')||'؟'));
+      if(val('qaPage')) details.push('الصفحة: '+val('qaPage')+' من مصحف المدينة النبوية (604 صفحات)');
+      if(val('qaTopic')) details.push('الباب أو المسألة: '+val('qaTopic'));
+      if(val('qaWord')) details.push('الكلمة أو التركيب: '+val('qaWord'));
+      if(val('qaExtra')) details.push('تفاصيل إضافية: '+val('qaExtra'));
+      if(task==='custom'&&!val('qaExtra')) { setQASatus('اكتب طلبك المفتوح في خانة التفاصيل أولاً.',false); return; }
+      const schema=`أخرج النتيجة النهائية في JSON صالح فقط، دون Markdown أو سياج كود، وبالبنية التي يقبلها الملف: {"reference":"اسم السورة والآيات أو نطاق البحث","ayah":"نص الآية أو النصوص محل البحث","words":[{"word":"الكلمة القرآنية","type":"noun أو verb أو particle أو pronoun","irab":"الإعراب المفصل، ويمكن استخدام HTML بسيط مثل <br> للفصل بين الأوجه"}],"sentences":[{"sentence":"الجملة أو التركيب","irab":"إعراب الجملة ومحلها ووجه الاستشهاد"}]}. إذا تعددت الوحدات فأخرج مصفوفة JSON من هذه الكائنات. لا تغيّر أسماء الحقول ولا تحذف words حتى إن كانت فارغة.`;
+      const prompt=`أنت باحث متخصص في إعراب القرآن الكريم وعلوم العربية. أجب بمنهج علمي موثق، مع الالتزام بمصحف المدينة النبوية برواية حفص (604 صفحات) عند طلب الصفحات.\n\nنوع المهمة: ${names[task]}\n${details.join('\n')}\n\nضوابط علمية لازمة:\n1) لا تنسب قولاً إلى عالم أو كتاب إلا إذا كنت متيقناً من صحة النسبة. لا تخترع جزءاً أو صفحة أو نصاً.\n2) اذكر أوجه الإعراب المختلفة مستقلة، وبيّن قائل كل وجه ومصدره عند التحقق. ميّز بين المنقول والاستنباط.\n3) لا تدّع استيعاب جميع أقوال العلماء إن لم تتوفر المصادر، وصرّح بما لم يمكن التحقق منه.\n4) في استخراج مسائل صفحة المصحف، تحقق من حدود الصفحة والآيات التابعة لها قبل الاستخراج، واذكر السورة وأرقام الآيات مع كل نتيجة.\n5) في كل كلمة اذكر نوعها، وموقعها، وعلامة إعرابها أو بنائها، والعامل، والمتعلقات، والأوجه والخلاف والترجيح إن وجد مع علته.\n6) لا تخلط بين القراءات المتواترة والشاذة، ونبّه إلى ذلك عند ذكرها.\n7) لا تسقط أي كلمة من الآيات المطلوبة في الإعراب التفصيلي.\n\n${schema}`;
+      document.getElementById('qaPromptOutput').value=prompt;
+      document.getElementById('qaPromptPanel').classList.remove('hidden');
+      setQASatus('تم إعداد الطلب. انسخه وافتح محادثة مؤقتة في ChatGPT ثم الصقه.',true);
+    }
+    function setQASatus(message,ok=true){const box=document.getElementById('qaStatus');box.textContent=message;box.className='text-sm rounded-lg p-3 '+(ok?'bg-emerald-50 text-emerald-800 border border-emerald-200':'bg-red-50 text-red-800 border border-red-200');box.classList.remove('hidden');}
+    async function copyQuranAssistantPrompt(){const text=document.getElementById('qaPromptOutput').value;try{await navigator.clipboard.writeText(text);}catch(e){const t=document.getElementById('qaPromptOutput');t.select();document.execCommand('copy');}setQASatus('نُسخ الطلب. افتح محادثة مؤقتة والصقه هناك.',true);}
+    function openChatGPTTemporaryGuide(){copyQuranAssistantPrompt();window.open('https://chatgpt.com/','_blank','noopener');}
+    function copyQuranMatrixFormat(){const txt='أخرج JSON صالحاً وفق هذا النموذج: {"reference":"...","ayah":"...","words":[{"word":"...","type":"noun|verb|particle|pronoun","irab":"..."}],"sentences":[{"sentence":"...","irab":"..."}]}. يمكن إخراج كائن واحد أو مصفوفة من الكائنات. لا تضف أي شرح خارج JSON.';navigator.clipboard?.writeText(txt).then(()=>setQASatus('نُسخت تعليمات تنسيق المصفوفة.',true)).catch(()=>setQASatus(txt,true));}
+    function importQuranAssistantMatrix(){
+      const raw=document.getElementById('qaMatrixInput').value.trim(); if(!raw){setQASatus('الصق مصفوفة JSON أولاً.',false);return;}
+      try{
+        let cleaned=raw.replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'').trim();
+        const first=Math.min(...[cleaned.indexOf('{'),cleaned.indexOf('[')].filter(x=>x>=0));
+        if(Number.isFinite(first)) cleaned=cleaned.slice(first);
+        const parsed=JSON.parse(cleaned); const incoming=Array.isArray(parsed)?parsed:[parsed];
+        if(!incoming.length||incoming.some(x=>!x||!Array.isArray(x.words))) throw new Error('يجب أن يحتوي كل جزء على words كمصفوفة.');
+        const valid=incoming.filter(x=>x.reference||x.ayah);
+        if(!valid.length) throw new Error('لم أجد بيانات مرجعية أو آيات في المصفوفة.');
+        const existing=new Set((documentParts||[]).map(x=>(x.reference||'').trim()+'|'+(x.ayah||'').trim()));
+        const fresh=valid.filter(x=>!existing.has((x.reference||'').trim()+'|'+(x.ayah||'').trim()));
+        if(!fresh.length){setQASatus('هذه الأجزاء موجودة بالفعل في المستند الحالي؛ لم تتم إضافتها لتجنب التكرار.',false);return;}
+        documentParts=[...(documentParts||[]),...fresh]; rebuildDocumentView(); loadCurrentDocToEditor();
+        setQASatus('تمت إضافة '+fresh.length+' جزءاً إلى المستند. راجع العرض ثم احفظه في خزينة السحابة.',true);
+      }catch(err){setQASatus('تعذر استيراد المصفوفة: '+err.message,false);}
+    }
+
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeQuranAssistant(); });
 
     document.addEventListener('click', (e) => {
       const dropdown = document.getElementById('searchResultsDropdown');
