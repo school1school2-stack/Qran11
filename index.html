@@ -462,7 +462,7 @@
       </header>
       <div class="p-4 sm:p-6 space-y-4">
         <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-sm text-amber-950 leading-relaxed">
-          اختر نوع البحث وأدخل بياناته، ثم افتح محادثة ChatGPT والطلب مُدرج فيها تلقائيًا؛ لن تحتاج إلى نسخه أو لصقه يدويًا. وبعد استلام المصفوفة أعد لصقها هنا لإضافتها إلى مكتبتك.
+          اختر نوع البحث وأنشئ الطلب، ثم انسخه وافتح محادثة مؤقتة يدويًا في ChatGPT والصقه هناك. بعد أن يجيبك ChatGPT، انسخ المصفوفة والصقها في مربع النتيجة أدناه لاستيرادها.
         </div>
         <div>
           <label class="block text-sm font-extrabold text-slate-800 mb-2">ماذا تريد من المساعد؟</label>
@@ -499,19 +499,19 @@
           <div class="flex flex-wrap items-center justify-between gap-2"><strong class="text-teal-950 text-sm">📋 مربع الطلب الجاهز للنسخ</strong><span class="text-[11px] text-teal-800">يمكنك نسخه أو فتحه مباشرة في ChatGPT</span></div>
           <textarea id="qaPromptOutput" rows="10" dir="rtl" readonly onclick="this.select()" class="w-full border-2 border-teal-300 rounded-lg p-3 text-sm leading-7 bg-white focus:ring-2 focus:ring-teal-500" placeholder="بعد إنشاء الطلب سيظهر هنا كاملًا، ويمكنك الضغط داخل المربع لتحديده ونسخه."></textarea>
           <div class="flex flex-wrap gap-2">
-            <button onclick="openChatGPTWithPrompt()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-4 py-2 rounded-lg">🚀 افتح محادثة والطلب جاهز</button>
+            <button onclick="copyPromptAndOpenChatGPT()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-4 py-2 rounded-lg">📋 انسخ الطلب وافتح ChatGPT</button>
             <button onclick="copyQuranAssistantPrompt()" class="bg-teal-800 hover:bg-teal-900 text-white font-bold px-4 py-2 rounded-lg">📋 نسخ الطلب الجاهز</button>
             <button onclick="selectQuranAssistantPrompt()" class="bg-white border border-teal-300 hover:bg-teal-50 text-teal-900 font-bold px-4 py-2 rounded-lg">تحديد النص</button>
           </div>
-          <div class="text-xs text-teal-950 leading-relaxed bg-amber-50 border border-amber-200 rounded-lg p-3">مهم للمحادثة المؤقتة: بعد فتح ChatGPT، اضغط زر «مؤقت / Temporary» أعلى صفحة المحادثة أولاً، وتأكد من ظهور علامة المحادثة المؤقتة، ثم أرسل الطلب الموجود في خانة الكتابة. لا ترسل الطلب قبل تفعيل المؤقت. لا تسمح ChatGPT لصفحة خارجية بتفعيل هذا الوضع نيابةً عنك؛ لذلك لا يمكن ضمان فتحه مؤقتًا تلقائيًا من هذا الملف.</div>
+          <div class="text-xs text-teal-950 leading-relaxed bg-amber-50 border border-amber-200 rounded-lg p-3"><b>تنبيه مهم:</b> لا توفر ChatGPT رابطًا رسميًا موثقًا يسمح لصفحة HTML بفرض فتح محادثة مؤقتة. لذلك ينسخ الزر الطلب أولًا ويفتح ChatGPT فقط؛ هناك ابدأ محادثة جديدة، فعّل «مؤقت / Temporary» من أعلى الصفحة، وتأكد من ظهور علامة المؤقت، ثم الصق الطلب وأرسله. لا تستخدم المحادثة العادية.</div>
         </div>
         <div class="border-t border-slate-200 pt-4 space-y-2">
           <h3 class="font-extrabold text-slate-800">📥 مربع نتيجة الإعراب</h3>
-          <p class="text-xs text-slate-600">الصق هنا رد ChatGPT بصيغة JSON. يمكنك نسخ النص كاملًا بضغطة واحدة، أو إضافته مباشرة إلى المعروض في الملف.</p>
+          <p class="text-xs text-slate-600">بعد انتهاء الإعراب في المحادثة المؤقتة، انسخ رد JSON كاملًا والصقه هنا. زر «نسخ النتيجة» ينسخ محتوى هذا المربع كاملًا بضغطة واحدة.</p>
           <textarea id="qaMatrixInput" rows="9" dir="ltr" class="w-full border-2 border-amber-300 rounded-xl p-3 font-mono text-xs leading-6 bg-amber-50/30" placeholder='الصق هنا نتيجة الإعراب JSON التي تبدأ بـ { وتنتهي بـ } أو مصفوفة [...]'></textarea>
           <div class="flex flex-wrap gap-2">
             <button onclick="importQuranAssistantMatrix()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 py-2.5 rounded-xl">إضافة الإعراب إلى المعروض</button>
-            <button onclick="copyQuranAssistantMatrix()" class="bg-teal-800 hover:bg-teal-900 text-white font-bold px-4 py-2.5 rounded-xl">📋 نسخ النتيجة كاملة</button>
+            <button onclick="copyQuranAssistantMatrix()" class="bg-teal-800 hover:bg-teal-900 text-white font-bold px-4 py-2.5 rounded-xl">📋 نسخ نتيجة الإعراب كاملة</button>
             <button onclick="copyQuranMatrixFormat()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-2.5 rounded-xl">نسخ تعليمات تنسيق المصفوفة</button>
           </div>
           <div id="qaStatus" class="hidden text-sm rounded-lg p-3"></div>
@@ -2127,24 +2127,34 @@
     }
     function selectQuranAssistantPrompt(){const t=document.getElementById('qaPromptOutput');t.focus();t.select();setQASatus('تم تحديد الطلب كاملًا؛ يمكنك نسخه الآن.',true);}
     function setQASatus(message,ok=true){const box=document.getElementById('qaStatus');box.textContent=message;box.className='text-sm rounded-lg p-3 '+(ok?'bg-emerald-50 text-emerald-800 border border-emerald-200':'bg-red-50 text-red-800 border border-red-200');box.classList.remove('hidden');}
-    async function copyQuranAssistantPrompt(){const text=document.getElementById('qaPromptOutput').value;try{await navigator.clipboard.writeText(text);}catch(e){const t=document.getElementById('qaPromptOutput');t.select();document.execCommand('copy');}setQASatus('تم نسخ الطلب كاملًا. يمكنك الآن لصقه في أي محادثة، أو فتح ChatGPT مباشرة.',true);}
-    function openChatGPTWithPrompt(){
+    async function copyQuranAssistantPrompt(){const text=document.getElementById('qaPromptOutput').value;const ok=await copyTextReliably(text,'qaPromptOutput');setQASatus(ok?'تم نسخ الطلب كاملًا. الصقه في محادثة مؤقتة بعد تفعيلها.':'تعذر النسخ التلقائي؛ حدد النص وانسخه يدويًا.',ok);}
+    async function copyPromptAndOpenChatGPT(){
       const prompt=document.getElementById('qaPromptOutput')?.value?.trim();
       if(!prompt){setQASatus('أنشئ الطلب العلمي أولاً.',false);return;}
-      // تمرير الطلب عبر معامل q يملأ خانة الرسالة في ChatGPT دون نسخ/لصق يدوي.
-      const target='https://chatgpt.com/?q='+encodeURIComponent(prompt);
-      const opened=window.open(target,'_blank','noopener,noreferrer');
-      if(!opened){setQASatus('منع المتصفح فتح نافذة جديدة. اسمح بالنوافذ المنبثقة لهذا الملف ثم أعد المحاولة.',false);return;}
-      setQASatus('فُتح ChatGPT والطلب مُدرج. قبل الإرسال فعّل «مؤقت / Temporary» أعلى الصفحة وتأكد من ظهور علامة المحادثة المؤقتة، ثم أرسل الطلب.',true);
+      const copied=await copyTextReliably(prompt,'qaPromptOutput');
+      if(!copied){setQASatus('تعذر نسخ الطلب تلقائيًا. حدد النص وانسخه يدويًا، ثم افتح ChatGPT.',false);return;}
+      const opened=window.open('https://chatgpt.com/','_blank');
+      setQASatus(opened?'نُسخ الطلب. في صفحة ChatGPT الجديدة فعّل «مؤقت / Temporary» أولًا، ثم الصق الطلب وأرسله.':'نُسخ الطلب. افتح ChatGPT يدويًا، وفعّل «مؤقت / Temporary» قبل لصق الطلب وإرساله.',true);
     }
+    async function copyTextReliably(value,textareaId){
+      try{
+        if(navigator.clipboard && window.isSecureContext){await navigator.clipboard.writeText(value);return true;}
+      }catch(e){}
+      try{
+        const el=document.getElementById(textareaId);
+        if(el){el.focus();el.select();el.setSelectionRange(0,el.value.length);}
+        return !!document.execCommand('copy');
+      }catch(e){return false;}
+    }
+    function openChatGPTWithPrompt(){return copyPromptAndOpenChatGPT();}
     async function copyQuranAssistantMatrix(){
       const t=document.getElementById('qaMatrixInput'); const value=t?.value?.trim();
       if(!value){setQASatus('لا توجد نتيجة لنسخها. الصق رد ChatGPT في مربع نتيجة الإعراب أولاً.',false);return;}
-      try{await navigator.clipboard.writeText(value);}catch(e){t.focus();t.select();document.execCommand('copy');}
-      setQASatus('تم نسخ نتيجة الإعراب كاملة إلى الحافظة.',true);
+      const ok=await copyTextReliably(value,'qaMatrixInput');
+      setQASatus(ok?'تم نسخ نتيجة الإعراب كاملة إلى الحافظة.':'تعذر النسخ التلقائي؛ حدد محتوى المربع وانسخه يدويًا.',ok);
     }
     // اسم قديم للتوافق مع أي زر أو استدعاء سابق.
-    function openChatGPTTemporaryGuide(){openChatGPTWithPrompt();}
+    function openChatGPTTemporaryGuide(){copyPromptAndOpenChatGPT();}
     function copyQuranMatrixFormat(){const txt='التزم بقالب JSON: {"ayah":"نص الآيات كاملاً","reference":"السورة والآيات","words":[{"word":"الكلمة","type":"noun أو verb أو particle أو pronoun","irab":"إعراب مفصل، والأوجه في بطاقات HTML ملونة مستقلة مع مصدر كل وجه"}],"sentences":[{"sentence":"الجملة","irab":"إعرابها ومحلها"}]}. حافظ على ترتيب الكلمات، ولا تسقط أي كلمة، وأدرج الأوجه المتعددة في بطاقات div ملونة مع سطر مصدر موثق. أخرج JSON صالحاً فقط، ويمكن إخراج مصفوفة من الكائنات عند تعدد الآيات.';navigator.clipboard?.writeText(txt).then(()=>setQASatus('نُسخت تعليمات تنسيق المصفوفة المعتمدة.',true)).catch(()=>setQASatus(txt,true));}
     function importQuranAssistantMatrix(){
       const raw=document.getElementById('qaMatrixInput').value.trim(); if(!raw){setQASatus('الصق مصفوفة JSON أولاً.',false);return;}
