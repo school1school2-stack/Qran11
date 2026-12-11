@@ -1939,6 +1939,49 @@
       });
     }
 
+
+    function escapeAyahHtml(value) {
+      return String(value || '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+
+    function normalizeAyahToken(value) {
+      return String(value || '')
+        .normalize('NFC')
+        .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
+        .replace(/[﴿﴾۝۞،؛؟!.,:()[\]{}«»"'ـ]/g, '')
+        .trim();
+    }
+
+    function buildHighlightedAyah(parts, fallbackText) {
+      const targets = new Set();
+      (parts || []).forEach(part => {
+        (part.words || []).forEach(item => {
+          const key = normalizeAyahToken(item.word);
+          if (key) targets.add(key);
+        });
+      });
+
+      const fullText = (parts || [])
+        .map(part => String(part.ayah || '').replace(/[﴿﴾]/g, '').trim())
+        .filter(Boolean)
+        .join(' ۝ ') || String(fallbackText || '');
+
+      // نحتفظ بالمسافات وعلامات الوقف والنص كاملاً، ونلوّن الكلمة المطابقة فقط.
+      const tokens = fullText.split(/(\s+)/);
+      const rendered = tokens.map(token => {
+        if (!token || /^\s+$/.test(token)) return escapeAyahHtml(token);
+        const key = normalizeAyahToken(token);
+        if (key && targets.has(key)) {
+          return `<span class="inline-block rounded-md bg-amber-200 text-rose-800 px-1.5 mx-0.5 ring-1 ring-amber-400 font-extrabold" title="كلمة معرَبة">${escapeAyahHtml(token)}</span>`;
+        }
+        return escapeAyahHtml(token);
+      }).join('');
+
+      return `﴿${rendered}﴾`;
+    }
+
     function rebuildDocumentView() {
       updatePartsManagerUI();
 
@@ -1958,7 +2001,8 @@
 
       const displayAyahEl = document.getElementById('displayAyah');
       const displayRefEl = document.getElementById('displayReference');
-      if (displayAyahEl) displayAyahEl.textContent = `﴿${mergedAyah}﴾`;
+      // إظهار الشاهد القرآني كاملاً مع تمييز الكلمات المعربة بلون واضح.
+      if (displayAyahEl) displayAyahEl.innerHTML = buildHighlightedAyah(documentParts, mergedAyah);
       if (displayRefEl) displayRefEl.textContent = mergedRef;
 
       // التحكم بإظهار أعمدة الإجراءات حسب وضع القراءة أو التحرير
@@ -2119,7 +2163,7 @@
 4) أدرج مصدر كل وجه داخل بطاقته في سطر مستقل، مثلاً: <span style='font-size:0.85em;color:#dc2626;'>📖 <b>المصدر:</b> اسم الكتاب والمؤلف، مع الجزء والصفحة إن تحققت منهما.</span> لا تخترع مصدراً أو جزءاً أو صفحة. إذا لم تتحقق من المصدر فصرّح بذلك ولا تنسب القول.
 5) استخدم <br> للفصل بين أجزاء الكلمة، ويمكن استخدام div وspan وb وi مع تنسيقات inline بسيطة كما في النموذج. يجب أن تبقى قيمة irab نصاً واحداً صالحاً داخل JSON، مع تهريب علامات الاقتباس المزدوجة والالتزام بصحة JSON.
 6) املأ sentences بالجمل والتراكيب المهمة، ولا تكتف بإعراب المفردات. بيّن نوع الجملة، ومحلها من الإعراب أو عدمه، وعلاقتها بما قبلها.
-7) لا تحذف أي كلمة من الآية المطلوبة. اجعل words وsentences مصفوفتين موجودتين دائماً، ولو كانت إحداهما فارغة عند عدم انطباقها.
+7) لا تحذف أي كلمة من الآية المطلوبة. اجعل الحقل "ayah" شاهداً كاملاً للآية أو الآيات المطلوبة بنصها القرآني كاملاً دون اختصار أو اقتطاع، مضبوطاً كما في المصحف. لا تضع في "ayah" موضع الشاهد وحده. يجب أن تطابق قيمة "word" الكلمة القرآنية كما وردت في الشاهد حتى تتمكن الواجهة من تمييزها بلون مختلف تلقائياً. اجعل words وsentences مصفوفتين موجودتين دائماً، ولو كانت إحداهما فارغة عند عدم انطباقها.
 8) هذا القالب موحّد وإلزامي في جميع أنواع المهام والأوامر دون استثناء: أخرج كائناً واحداً فقط في المستوى الأعلى، وليس مصفوفة كائنات عليا. يجب أن يحتوي دائماً على الحقول الأربعة نفسها وبالترتيب نفسه: "ayah" ثم "reference" ثم "words" ثم "sentences". الحقلان "words" و"sentences" مصفوفتان دائماً. عند طلب عدة آيات، اجمع نصوصها في "ayah" وبيّن نطاقها في "reference"، واجمع مفرداتها في مصفوفة "words" وجملها في "sentences" مع الحفاظ على ترتيبها. لا تغيّر شكل القالب بحسب نوع المهمة.
 9) في مهام المقارنة أو استخراج المسائل أو البحث عن كلمة أو الموضوعات النحوية أو الطلب المفتوح: استخدم القالب نفسه أيضاً؛ ضع النص القرآني في "ayah" إن وجد وإلا اجعله نصاً فارغاً، واكتب وصف المهمة ومراجعها في "reference"، وضع الكلمات أو المصطلحات أو المسائل المفردة في "words" (مع اختيار type الأنسب من القيم المحددة)، وضع التراكيب والجمل والأحكام المركبة في "sentences". إذا لم ينطبق أحد الحقلين المصفوفيين، أخرجه كمصفوفة فارغة [] ولا تحذف الحقل.
 10) القيم المسموح بها حصراً في "type" هي: "noun" أو "verb" أو "particle" أو "pronoun". لا تستخدم تسميات عربية أو قيماً أخرى.
