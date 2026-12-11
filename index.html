@@ -503,14 +503,15 @@
             <button onclick="copyQuranAssistantPrompt()" class="bg-teal-800 hover:bg-teal-900 text-white font-bold px-4 py-2 rounded-lg">📋 نسخ الطلب الجاهز</button>
             <button onclick="selectQuranAssistantPrompt()" class="bg-white border border-teal-300 hover:bg-teal-50 text-teal-900 font-bold px-4 py-2 rounded-lg">تحديد النص</button>
           </div>
-          <p class="text-xs text-teal-900 leading-relaxed">سيفتح ChatGPT والطلب مكتوب في خانة الرسالة تلقائيًا. حتى لا تُحفظ الجلسة في سجل محادثاتك، فعّل «محادثة مؤقتة» داخل ChatGPT قبل إرسال الطلب. لا يمكن لصفحة HTML تفعيل الوضع المؤقت تلقائيًا أو التحكم بحسابك.</p>
+          <div class="text-xs text-teal-950 leading-relaxed bg-amber-50 border border-amber-200 rounded-lg p-3">مهم للمحادثة المؤقتة: بعد فتح ChatGPT، اضغط زر «مؤقت / Temporary» أعلى صفحة المحادثة أولاً، وتأكد من ظهور علامة المحادثة المؤقتة، ثم أرسل الطلب الموجود في خانة الكتابة. لا ترسل الطلب قبل تفعيل المؤقت. لا تسمح ChatGPT لصفحة خارجية بتفعيل هذا الوضع نيابةً عنك؛ لذلك لا يمكن ضمان فتحه مؤقتًا تلقائيًا من هذا الملف.</div>
         </div>
         <div class="border-t border-slate-200 pt-4 space-y-2">
-          <h3 class="font-extrabold text-slate-800">إضافة مصفوفة الإعراب الناتجة إلى المكتبة</h3>
-          <p class="text-xs text-slate-600">بعد أن يعطيك المساعد كود JSON، الصقه هنا. يقبل النظام مصفوفة واحدة أو عدة مصفوفات متوافقة مع بنية الملف.</p>
-          <textarea id="qaMatrixInput" rows="6" dir="ltr" class="w-full border border-slate-300 rounded-xl p-3 font-mono text-xs" placeholder='الصق هنا كود JSON الذي يبدأ بـ { وينتهي بـ } أو مصفوفة [...]'></textarea>
+          <h3 class="font-extrabold text-slate-800">📥 مربع نتيجة الإعراب</h3>
+          <p class="text-xs text-slate-600">الصق هنا رد ChatGPT بصيغة JSON. يمكنك نسخ النص كاملًا بضغطة واحدة، أو إضافته مباشرة إلى المعروض في الملف.</p>
+          <textarea id="qaMatrixInput" rows="9" dir="ltr" class="w-full border-2 border-amber-300 rounded-xl p-3 font-mono text-xs leading-6 bg-amber-50/30" placeholder='الصق هنا نتيجة الإعراب JSON التي تبدأ بـ { وتنتهي بـ } أو مصفوفة [...]'></textarea>
           <div class="flex flex-wrap gap-2">
             <button onclick="importQuranAssistantMatrix()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 py-2.5 rounded-xl">إضافة الإعراب إلى المعروض</button>
+            <button onclick="copyQuranAssistantMatrix()" class="bg-teal-800 hover:bg-teal-900 text-white font-bold px-4 py-2.5 rounded-xl">📋 نسخ النتيجة كاملة</button>
             <button onclick="copyQuranMatrixFormat()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-2.5 rounded-xl">نسخ تعليمات تنسيق المصفوفة</button>
           </div>
           <div id="qaStatus" class="hidden text-sm rounded-lg p-3"></div>
@@ -2134,7 +2135,13 @@
       const target='https://chatgpt.com/?q='+encodeURIComponent(prompt);
       const opened=window.open(target,'_blank','noopener,noreferrer');
       if(!opened){setQASatus('منع المتصفح فتح نافذة جديدة. اسمح بالنوافذ المنبثقة لهذا الملف ثم أعد المحاولة.',false);return;}
-      setQASatus('فُتح ChatGPT والطلب مرفق. فعّل «محادثة مؤقتة» إن أردت عدم حفظها، ثم أرسل الطلب.',true);
+      setQASatus('فُتح ChatGPT والطلب مُدرج. قبل الإرسال فعّل «مؤقت / Temporary» أعلى الصفحة وتأكد من ظهور علامة المحادثة المؤقتة، ثم أرسل الطلب.',true);
+    }
+    async function copyQuranAssistantMatrix(){
+      const t=document.getElementById('qaMatrixInput'); const value=t?.value?.trim();
+      if(!value){setQASatus('لا توجد نتيجة لنسخها. الصق رد ChatGPT في مربع نتيجة الإعراب أولاً.',false);return;}
+      try{await navigator.clipboard.writeText(value);}catch(e){t.focus();t.select();document.execCommand('copy');}
+      setQASatus('تم نسخ نتيجة الإعراب كاملة إلى الحافظة.',true);
     }
     // اسم قديم للتوافق مع أي زر أو استدعاء سابق.
     function openChatGPTTemporaryGuide(){openChatGPTWithPrompt();}
