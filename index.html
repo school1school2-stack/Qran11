@@ -426,6 +426,28 @@
     </div>
   </div>
 
+  <!-- نافذة تعديل التصنيف النحوي -->
+  <div id="classificationModal" class="hidden fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-5">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
+        <h3 class="text-lg font-extrabold text-slate-900">تعديل التصنيف النحوي</h3>
+        <button type="button" onclick="closeClassificationModal()" class="text-slate-400 hover:text-red-600 font-bold text-lg">✕</button>
+      </div>
+      <input type="hidden" id="classificationPartIdx">
+      <input type="hidden" id="classificationItemIdx">
+      <p id="classificationWordLabel" class="mb-3 text-sm font-bold text-slate-600"></p>
+      <label for="classificationInput" class="block text-xs font-bold text-slate-700 mb-1">التصنيف الصحيح:</label>
+      <input id="classificationInput" type="text" list="classificationSuggestions" placeholder="مثال: جار ومجرور، مضاف إليه، فاعل..." class="w-full p-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 outline-none">
+      <datalist id="classificationSuggestions">
+        <option value="جار ومجرور"><option value="حرف جر"><option value="اسم مجرور"><option value="مضاف"><option value="مضاف إليه"><option value="مبتدأ"><option value="خبر"><option value="فاعل"><option value="نائب فاعل"><option value="مفعول به"><option value="مفعول مطلق"><option value="نعت"><option value="بدل"><option value="عطف بيان"><option value="معطوف"><option value="حال"><option value="تمييز"><option value="ظرف زمان"><option value="ظرف مكان"><option value="اسم إن"><option value="خبر إن"><option value="اسم كان"><option value="خبر كان"><option value="فعل ماضٍ"><option value="فعل مضارع"><option value="فعل أمر"><option value="حرف عطف"><option value="ضمير متصل"><option value="ضمير منفصل">
+      </datalist>
+      <div class="flex justify-end gap-2 mt-4">
+        <button type="button" onclick="closeClassificationModal()" class="px-4 py-2 bg-slate-100 text-slate-700 text-sm font-bold rounded-xl">إلغاء</button>
+        <button type="button" onclick="saveClassification()" class="px-5 py-2 bg-blue-800 text-white text-sm font-bold rounded-xl">حفظ التصنيف ✓</button>
+      </div>
+    </div>
+  </div>
+
   <!-- نافذة تعديل/إضافة جملة في الجدول -->
   <div id="sentenceModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full p-5 sm:p-6 max-h-[90vh] overflow-y-auto">
@@ -1985,6 +2007,35 @@
     }
 
 
+    function openClassificationModal(partIdx, itemIdx) {
+      const item = documentParts[partIdx]?.words?.[itemIdx];
+      if (!item) return;
+      document.getElementById('classificationPartIdx').value = partIdx;
+      document.getElementById('classificationItemIdx').value = itemIdx;
+      document.getElementById('classificationWordLabel').textContent = `الكلمة: ${item.word || ''}`;
+      document.getElementById('classificationInput').value = item.classification || getWordClassification(item);
+      document.getElementById('classificationModal').classList.remove('hidden');
+      document.getElementById('classificationInput').focus();
+    }
+
+    function closeClassificationModal() {
+      document.getElementById('classificationModal').classList.add('hidden');
+    }
+
+    function saveClassification() {
+      const partIdx = Number(document.getElementById('classificationPartIdx').value);
+      const itemIdx = Number(document.getElementById('classificationItemIdx').value);
+      const value = document.getElementById('classificationInput').value.trim();
+      const item = documentParts[partIdx]?.words?.[itemIdx];
+      if (!item) return;
+      if (!value) { showMessage('اكتب التصنيف النحوي قبل الحفظ.'); return; }
+      item.classification = value;
+      closeClassificationModal();
+      hideMessage();
+      rebuildDocumentView();
+      syncJsonBoxIfVisible();
+    }
+
     function getWordClassification(item) {
       // لا نعرض العنوان العام «تصنيف نحوي»؛ المطلوب وظيفة الكلمة الفعلية.
       const clean = value => String(value || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
@@ -2085,6 +2136,7 @@
                   <span class="inline-flex items-center rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 text-xs font-extrabold text-violet-800">
                     ${escapeContextHtml(getWordClassification(item))}
                   </span>
+                  ${!isReadOnly ? `<button type="button" onclick="openClassificationModal(${partIdx}, ${index})" class="mr-1 inline-flex items-center rounded-full border border-amber-300 bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-800 hover:bg-amber-100" title="تعديل التصنيف النحوي">✏️ تعديل التصنيف</button>` : ''}
                 </div>
               </td>
               <td class="p-4 text-slate-950 font-medium text-base sm:text-[17px] leading-relaxed break-words">${formattedIrab}</td>
