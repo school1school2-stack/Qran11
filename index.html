@@ -316,13 +316,13 @@
         </div>
 
         <div class="overflow-x-auto rounded-xl border border-slate-200 shadow-sm">
-          <table class="w-full text-right border-collapse">
+          <table class="w-full text-right border-collapse table-fixed">
             <thead>
               <tr id="wordsTableHeadRow" class="bg-blue-900 text-white text-sm sm:text-base">
-                <th class="p-3.5 w-1/5 font-bold">الكلمة</th>
-                <th class="p-3.5 min-w-[260px] font-bold">الشاهد في سياق الكلمة</th>
-                <th class="p-3.5 font-bold">الإعراب المفصل والأوجه النحوية</th>
-                <th id="wordsActionColHead" class="p-3.5 w-24 text-center font-bold no-print">إجراءات</th>
+                <th class="p-3.5 w-[12%] font-bold">الكلمة</th>
+                <th class="p-3.5 w-[22%] font-bold">الشاهد في سياق الكلمة</th>
+                <th class="p-3.5 w-[58%] font-bold">الإعراب المفصل والأوجه النحوية</th>
+                <th id="wordsActionColHead" class="p-3.5 w-[8%] text-center font-bold no-print">إجراءات</th>
               </tr>
             </thead>
             <tbody id="wordsTableBody" class="divide-y divide-slate-200 text-base sm:text-lg"></tbody>
@@ -2040,9 +2040,9 @@
             const tr = document.createElement('tr');
             tr.className = `${rowBg} hover:bg-amber-50/40 transition-colors`;
             tr.innerHTML = `
-              <td class="p-4 font-quran font-bold ${colorClass} text-xl sm:text-2xl align-top">${item.word}</td>
-              <td class="p-4 align-top bg-sky-50/50">${renderWordContext(part.ayah, item.word)}</td>
-              <td class="p-4 text-slate-950 font-medium text-base sm:text-[17px] leading-relaxed">${formattedIrab}</td>
+              <td class="p-3 font-quran font-bold ${colorClass} text-xl sm:text-2xl align-top break-words">${item.word}</td>
+              <td class="p-3 align-top bg-sky-50/50 break-words">${renderWordContext(part.ayah, item.word)}</td>
+              <td class="p-4 text-slate-950 font-medium text-base sm:text-[17px] leading-relaxed break-words">${formattedIrab}</td>
               ${!isReadOnly ? `
                 <td class="p-3 align-top text-center no-print">
                   <div class="flex items-center justify-center gap-1">
