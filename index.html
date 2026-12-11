@@ -462,7 +462,7 @@
       </header>
       <div class="p-4 sm:p-6 space-y-4">
         <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-sm text-amber-950 leading-relaxed">
-          اختر نوع البحث وأنشئ الطلب، ثم اضغط زر «نسخ الطلب وفتح ChatGPT». سيفتح ChatGPT في تبويب جديد ويكون الطلب منسوخًا تلقائيًا. فعّل «محادثة مؤقتة / Temporary» بنفسك قبل الإرسال؛ لا تستطيع صفحة خارجية تفعيل هذا الوضع نيابةً عنك. بعد ظهور النتيجة، استخدم زر «لصق الرد المنسوخ» هنا لإدخالها مباشرة.
+          اختر نوع البحث وأنشئ الطلب، ثم اضغط زر «نسخ الطلب وفتح ChatGPT». سيفتح ChatGPT في تبويب جديد ويكون الطلب منسوخًا تلقائيًا. فعّل «محادثة مؤقتة / Temporary» بنفسك قبل الإرسال؛ لا تستطيع صفحة خارجية تفعيل هذا الوضع نيابةً عنك. سيعرض ChatGPT النتيجة داخل مربع كود JSON، وبجانبه زر نسخ جاهز؛ اضغطه مرة واحدة ثم ارجع هنا واضغط «لصق الرد المنسوخ».
         </div>
         <div>
           <label class="block text-sm font-extrabold text-slate-800 mb-2">ماذا تريد من المساعد؟</label>
@@ -507,7 +507,7 @@
         </div>
         <div class="border-t border-slate-200 pt-4 space-y-2">
           <h3 class="font-extrabold text-slate-800">📥 مربع نتيجة الإعراب</h3>
-          <p class="text-xs text-slate-600">بعد انتهاء الإعراب في المحادثة المؤقتة، اضغط زر النسخ في رد ChatGPT، ثم ارجع إلى هنا واضغط «لصق الرد من الحافظة». ويمكنك أيضًا لصق النتيجة يدويًا. زر «نسخ النتيجة» ينسخ محتوى المربع كاملًا.</p>
+          <p class="text-xs text-slate-600">سيظهر رد ChatGPT داخل مربع كود مستقل، وبأعلى المربع زر «نسخ»؛ اضغطه لنسخ الرد كاملًا دون تحديد يدوي، ثم اضغط هنا «لصق الرد المنسوخ من ChatGPT». وبعد إدخاله يمكنك استخدام «نسخ نتيجة الإعراب كاملة» لنسخه مرة أخرى.</p>
           <textarea id="qaMatrixInput" rows="9" dir="ltr" class="w-full border-2 border-amber-300 rounded-xl p-3 font-mono text-xs leading-6 bg-amber-50/30" placeholder='الصق هنا نتيجة الإعراب JSON التي تبدأ بـ { وتنتهي بـ } أو مصفوفة [...]'></textarea>
           <div class="flex flex-wrap gap-2">
             <button onclick="pasteQuranAssistantMatrix()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-4 py-2.5 rounded-xl">📥 لصق الرد المنسوخ من ChatGPT</button>
@@ -1688,7 +1688,7 @@
 
       let normalizedParts = [];
       try {
-        let cleaned = rawJson.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
+        let cleaned = rawJson.replace(/^\`\`\`json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
         const parsed = JSON.parse(cleaned);
         normalizedParts = Array.isArray(parsed) ? parsed : [parsed];
         if (!normalizedParts[0] || !Array.isArray(normalizedParts[0].words)) {
@@ -1852,7 +1852,7 @@
       }
 
       try {
-        let cleaned = raw.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
+        let cleaned = raw.replace(/^\`\`\`json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
         const firstBrace = cleaned.indexOf('{');
         const lastBrace = cleaned.lastIndexOf('}');
         if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
@@ -2089,7 +2089,8 @@
       if(val('qaWord')) details.push('الكلمة أو التركيب: '+val('qaWord'));
       if(val('qaExtra')) details.push('تفاصيل إضافية: '+val('qaExtra'));
       if(task==='custom'&&!val('qaExtra')) { setQASatus('اكتب طلبك المفتوح في خانة التفاصيل أولاً.',false); return; }
-      const schema=`أخرج النتيجة النهائية في JSON صالح فقط، دون Markdown أو سياج كود، وبنفس القالب البنيوي والتنسيقي الآتي، مع الالتزام بأسماء الحقول حرفياً:
+      const fence=String.fromCharCode(96).repeat(3);
+      const schema=`تنسيق الإخراج إلزامي: أخرج الرد النهائي كله داخل مربع كود واحد فقط. ابدأ أول حرف في الرد مباشرة بـ ${fence}json، ثم ضع كائن JSON كاملاً صالحاً، ثم أغلقه بـ ${fence}. لا تكتب أي حرف أو مقدمة أو شرح أو خاتمة خارج مربع الكود؛ الهدف أن تعرض واجهة ChatGPT مربع كود مستقلاً يظهر في أعلاه زر «نسخ» لنسخ النتيجة كلها بضغطة واحدة. استخدم JSON صالحاً تماماً وبنفس القالب البنيوي والتنسيقي الآتي، مع الالتزام بأسماء الحقول حرفياً:
 {
   "ayah": "نص الآية أو الآيات كاملاً مضبوطاً",
   "reference": "السورة ورقم الآيات أو نطاقها",
@@ -2120,7 +2121,7 @@
 6) املأ sentences بالجمل والتراكيب المهمة، ولا تكتف بإعراب المفردات. بيّن نوع الجملة، ومحلها من الإعراب أو عدمه، وعلاقتها بما قبلها.
 7) لا تحذف أي كلمة من الآية المطلوبة. اجعل words وsentences مصفوفتين موجودتين دائماً، ولو كانت إحداهما فارغة عند عدم انطباقها.
 8) إذا طلبت عدة آيات، فالأفضل إخراج مصفوفة من الكائنات؛ كائن مستقل لكل آية أو وحدة واضحة، مع المحافظة على الحقول الأربعة نفسها.
-9) أخرج JSON فقط قابلاً للنسخ والاستيراد مباشرة، ولا تضع أي تعليق أو مقدمة أو خاتمة خارجه.`;
+9) أخرج مربع كود واحداً فقط يبدأ بـ ${fence}json وينتهي بـ ${fence}. لا تضع أي نص خارج المربع إطلاقاً. يجب أن يكون محتوى المربع JSON صالحاً قابلاً للاستيراد مباشرة، ويجب أن يظهر زر «نسخ» الخاص بمربع الكود في ChatGPT.`;
       const prompt=`أنت باحث متخصص في إعراب القرآن الكريم وعلوم العربية. أجب بمنهج علمي موثق، مع الالتزام بمصحف المدينة النبوية برواية حفص (604 صفحات) عند طلب الصفحات.\n\nنوع المهمة: ${names[task]}\n${details.join('\n')}\n\nضوابط علمية لازمة:\n1) لا تنسب قولاً إلى عالم أو كتاب إلا إذا كنت متيقناً من صحة النسبة. لا تخترع جزءاً أو صفحة أو نصاً.\n2) اذكر أوجه الإعراب المختلفة مستقلة، وبيّن قائل كل وجه ومصدره عند التحقق. ميّز بين المنقول والاستنباط.\n3) لا تدّع استيعاب جميع أقوال العلماء إن لم تتوفر المصادر، وصرّح بما لم يمكن التحقق منه.\n4) في استخراج مسائل صفحة المصحف، تحقق من حدود الصفحة والآيات التابعة لها قبل الاستخراج، واذكر السورة وأرقام الآيات مع كل نتيجة.\n5) في كل كلمة اذكر نوعها، وموقعها، وعلامة إعرابها أو بنائها، والعامل، والمتعلقات، والأوجه والخلاف والترجيح إن وجد مع علته.\n6) لا تخلط بين القراءات المتواترة والشاذة، ونبّه إلى ذلك عند ذكرها.\n7) لا تسقط أي كلمة من الآيات المطلوبة في الإعراب التفصيلي.\n\n${schema}`;
       document.getElementById('qaPromptOutput').value=prompt;
       document.getElementById('qaPromptPanel').classList.remove('hidden');
