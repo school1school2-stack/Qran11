@@ -462,7 +462,7 @@
       </header>
       <div class="p-4 sm:p-6 space-y-4">
         <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-sm text-amber-950 leading-relaxed">
-          اختر نوع البحث وأنشئ الطلب، ثم انسخه وافتح محادثة مؤقتة يدويًا في ChatGPT والصقه هناك. بعد أن يجيبك ChatGPT، انسخ المصفوفة والصقها في مربع النتيجة أدناه لاستيرادها.
+          اختر نوع البحث وأنشئ الطلب، ثم اضغط زر «نسخ الطلب وفتح ChatGPT». سيفتح ChatGPT في تبويب جديد ويكون الطلب منسوخًا تلقائيًا. فعّل «محادثة مؤقتة / Temporary» بنفسك قبل الإرسال؛ لا تستطيع صفحة خارجية تفعيل هذا الوضع نيابةً عنك. بعد ظهور النتيجة، استخدم زر «لصق الرد المنسوخ» هنا لإدخالها مباشرة.
         </div>
         <div>
           <label class="block text-sm font-extrabold text-slate-800 mb-2">ماذا تريد من المساعد؟</label>
@@ -503,13 +503,14 @@
             <button onclick="copyQuranAssistantPrompt()" class="bg-teal-800 hover:bg-teal-900 text-white font-bold px-4 py-2 rounded-lg">📋 نسخ الطلب الجاهز</button>
             <button onclick="selectQuranAssistantPrompt()" class="bg-white border border-teal-300 hover:bg-teal-50 text-teal-900 font-bold px-4 py-2 rounded-lg">تحديد النص</button>
           </div>
-          <div class="text-xs text-teal-950 leading-relaxed bg-amber-50 border border-amber-200 rounded-lg p-3"><b>تنبيه مهم:</b> لا توفر ChatGPT رابطًا رسميًا موثقًا يسمح لصفحة HTML بفرض فتح محادثة مؤقتة. لذلك ينسخ الزر الطلب أولًا ويفتح ChatGPT فقط؛ هناك ابدأ محادثة جديدة، فعّل «مؤقت / Temporary» من أعلى الصفحة، وتأكد من ظهور علامة المؤقت، ثم الصق الطلب وأرسله. لا تستخدم المحادثة العادية.</div>
+          <div class="text-xs text-teal-950 leading-relaxed bg-amber-50 border border-amber-200 rounded-lg p-3"><b>تنبيه مهم:</b> ينسخ الزر الطلب ويفتح ChatGPT، لكن لا يمكن لصفحة HTML خارجية إنشاء محادثة مؤقتة أو تفعيلها تلقائيًا. اختر «محادثة مؤقتة / Temporary» من واجهة ChatGPT بنفسك قبل لصق الطلب وإرساله، وتأكد من ظهور علامة المؤقت. بعد نسخ رد ChatGPT، ارجع إلى هذه الصفحة واضغط «لصق الرد المنسوخ من ChatGPT».</div>
         </div>
         <div class="border-t border-slate-200 pt-4 space-y-2">
           <h3 class="font-extrabold text-slate-800">📥 مربع نتيجة الإعراب</h3>
-          <p class="text-xs text-slate-600">بعد انتهاء الإعراب في المحادثة المؤقتة، انسخ رد JSON كاملًا والصقه هنا. زر «نسخ النتيجة» ينسخ محتوى هذا المربع كاملًا بضغطة واحدة.</p>
+          <p class="text-xs text-slate-600">بعد انتهاء الإعراب في المحادثة المؤقتة، اضغط زر النسخ في رد ChatGPT، ثم ارجع إلى هنا واضغط «لصق الرد من الحافظة». ويمكنك أيضًا لصق النتيجة يدويًا. زر «نسخ النتيجة» ينسخ محتوى المربع كاملًا.</p>
           <textarea id="qaMatrixInput" rows="9" dir="ltr" class="w-full border-2 border-amber-300 rounded-xl p-3 font-mono text-xs leading-6 bg-amber-50/30" placeholder='الصق هنا نتيجة الإعراب JSON التي تبدأ بـ { وتنتهي بـ } أو مصفوفة [...]'></textarea>
           <div class="flex flex-wrap gap-2">
+            <button onclick="pasteQuranAssistantMatrix()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-4 py-2.5 rounded-xl">📥 لصق الرد المنسوخ من ChatGPT</button>
             <button onclick="importQuranAssistantMatrix()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 py-2.5 rounded-xl">إضافة الإعراب إلى المعروض</button>
             <button onclick="copyQuranAssistantMatrix()" class="bg-teal-800 hover:bg-teal-900 text-white font-bold px-4 py-2.5 rounded-xl">📋 نسخ نتيجة الإعراب كاملة</button>
             <button onclick="copyQuranMatrixFormat()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-2.5 rounded-xl">نسخ تعليمات تنسيق المصفوفة</button>
@@ -2131,10 +2132,30 @@
     async function copyPromptAndOpenChatGPT(){
       const prompt=document.getElementById('qaPromptOutput')?.value?.trim();
       if(!prompt){setQASatus('أنشئ الطلب العلمي أولاً.',false);return;}
+      // افتح التبويب مباشرة من نقرة المستخدم لتقليل احتمال منع النوافذ المنبثقة.
+      const chatTab=window.open('https://chatgpt.com/','_blank');
       const copied=await copyTextReliably(prompt,'qaPromptOutput');
-      if(!copied){setQASatus('تعذر نسخ الطلب تلقائيًا. حدد النص وانسخه يدويًا، ثم افتح ChatGPT.',false);return;}
-      const opened=window.open('https://chatgpt.com/','_blank');
-      setQASatus(opened?'نُسخ الطلب. في صفحة ChatGPT الجديدة فعّل «مؤقت / Temporary» أولًا، ثم الصق الطلب وأرسله.':'نُسخ الطلب. افتح ChatGPT يدويًا، وفعّل «مؤقت / Temporary» قبل لصق الطلب وإرساله.',true);
+      if(!copied){
+        setQASatus('تعذر النسخ التلقائي. بقي الطلب ظاهرًا في المربع؛ انسخه بزر «نسخ الطلب الجاهز» ثم الصقه في ChatGPT.',false);
+        return;
+      }
+      setQASatus(chatTab
+        ? 'تم نسخ الطلب وفتح ChatGPT. قبل اللصق والإرسال، اختر «محادثة مؤقتة / Temporary» من واجهة ChatGPT، ثم الصق الطلب. لا يمكن للموقع تفعيل الوضع المؤقت تلقائيًا.'
+        : 'تم نسخ الطلب. افتح ChatGPT، واختر «محادثة مؤقتة / Temporary»، ثم الصق الطلب. لا يمكن للموقع تفعيل الوضع المؤقت تلقائيًا.',true);
+    }
+    async function pasteQuranAssistantMatrix(){
+      try{
+        if(!navigator.clipboard || !navigator.clipboard.readText){
+          setQASatus('المتصفح لا يسمح بقراءة الحافظة تلقائيًا. الصق الرد في مربع النتيجة بالضغط المطوّل ثم «لصق».',false);
+          return;
+        }
+        const value=(await navigator.clipboard.readText()).trim();
+        if(!value){setQASatus('الحافظة فارغة. انسخ رد JSON من ChatGPT أولاً.',false);return;}
+        document.getElementById('qaMatrixInput').value=value;
+        setQASatus('تم لصق الرد من الحافظة في مربع النتيجة. اضغط «إضافة الإعراب إلى المعروض» لاستيراده.',true);
+      }catch(e){
+        setQASatus('لم يسمح المتصفح بقراءة الحافظة. الصق الرد يدويًا في مربع النتيجة.',false);
+      }
     }
     async function copyTextReliably(value,textareaId){
       try{
