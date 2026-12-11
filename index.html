@@ -1984,6 +1984,27 @@
       return `<div class="font-quran text-lg leading-loose text-slate-800 whitespace-normal break-words" dir="rtl">${prefix}${marked}${suffix}</div>`;
     }
 
+
+    function getWordClassification(item) {
+      const explicit = item?.classification || item?.grammaticalRole || item?.category || item?.position;
+      if (explicit) return String(explicit).trim();
+
+      // توافق مع البيانات القديمة: استخرج التصنيف النحوي من بداية الإعراب إن أمكن.
+      const irab = String(item?.irab || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+      const labels = [
+        'مبتدأ', 'خبر', 'فاعل', 'نائب فاعل', 'مفعول به أول', 'مفعول به ثانٍ',
+        'مفعول به', 'مفعول مطلق', 'مفعول لأجله', 'مفعول فيه', 'ظرف زمان',
+        'ظرف مكان', 'حال', 'تمييز', 'نعت', 'صفة', 'بدل', 'عطف بيان',
+        'معطوف', 'اسم إنّ', 'خبر إنّ', 'اسم كان', 'خبر كان', 'مضاف إليه',
+        'اسم مجرور', 'مجرور بحرف الجر', 'منادى', 'مستثنى', 'توكيد',
+        'اسم شرط', 'فعل ماضٍ', 'فعل مضارع', 'فعل أمر', 'حرف جر', 'حرف عطف'
+      ];
+      for (const label of labels) {
+        if (irab.startsWith(label) || irab.includes('(' + label + ')')) return label;
+      }
+      return 'تصنيف نحوي';
+    }
+
     function rebuildDocumentView() {
       updatePartsManagerUI();
 
@@ -2041,7 +2062,14 @@
             tr.className = `${rowBg} hover:bg-amber-50/40 transition-colors`;
             tr.innerHTML = `
               <td class="p-3 font-quran font-bold ${colorClass} text-xl sm:text-2xl align-top break-words">${item.word}</td>
-              <td class="p-3 align-top bg-sky-50/50 break-words">${renderWordContext(part.ayah, item.word)}</td>
+              <td class="p-3 align-top bg-sky-50/50 break-words">
+                ${renderWordContext(part.ayah, item.word)}
+                <div class="mt-2">
+                  <span class="inline-flex items-center rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 text-xs font-extrabold text-violet-800">
+                    ${escapeContextHtml(getWordClassification(item))}
+                  </span>
+                </div>
+              </td>
               <td class="p-4 text-slate-950 font-medium text-base sm:text-[17px] leading-relaxed break-words">${formattedIrab}</td>
               ${!isReadOnly ? `
                 <td class="p-3 align-top text-center no-print">
