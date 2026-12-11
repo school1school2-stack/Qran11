@@ -503,7 +503,7 @@
             <button onclick="copyQuranAssistantPrompt()" class="bg-teal-800 hover:bg-teal-900 text-white font-bold px-4 py-2 rounded-lg">📋 نسخ الطلب الجاهز</button>
             <button onclick="selectQuranAssistantPrompt()" class="bg-white border border-teal-300 hover:bg-teal-50 text-teal-900 font-bold px-4 py-2 rounded-lg">تحديد النص</button>
           </div>
-          <div class="text-xs text-teal-950 leading-relaxed bg-amber-50 border border-amber-200 rounded-lg p-3"><b>تنبيه مهم:</b> ينسخ الزر الطلب ويفتح ChatGPT، لكن لا يمكن لصفحة HTML خارجية إنشاء محادثة مؤقتة أو تفعيلها تلقائيًا. اختر «محادثة مؤقتة / Temporary» من واجهة ChatGPT بنفسك قبل لصق الطلب وإرساله، وتأكد من ظهور علامة المؤقت. بعد نسخ رد ChatGPT، ارجع إلى هذه الصفحة واضغط «لصق الرد المنسوخ من ChatGPT».</div>
+          <div class="text-xs text-teal-950 leading-relaxed bg-amber-50 border border-amber-200 rounded-lg p-3"><b>تنبيه مهم:</b> يحاول الزر فتح ChatGPT في وضع المحادثة المؤقتة وتعبئة الطلب داخل خانة الرسالة عبر رابط مباشر. تحقق من ظهور علامة «مؤقتة» ثم اضغط إرسال بنفسك؛ لا تستطيع صفحة HTML خارجية الضغط على زر الإرسال داخل ChatGPT. هذه الطريقة تعتمد على معاملات رابط غير موثقة رسميًا وقد تتغير. بعد نسخ رد ChatGPT، ارجع إلى هذه الصفحة واضغط «لصق الرد المنسوخ من ChatGPT».</div>
         </div>
         <div class="border-t border-slate-200 pt-4 space-y-2">
           <h3 class="font-extrabold text-slate-800">📥 مربع نتيجة الإعراب</h3>
@@ -2132,16 +2132,31 @@
     async function copyPromptAndOpenChatGPT(){
       const prompt=document.getElementById('qaPromptOutput')?.value?.trim();
       if(!prompt){setQASatus('أنشئ الطلب العلمي أولاً.',false);return;}
-      // افتح التبويب مباشرة من نقرة المستخدم لتقليل احتمال منع النوافذ المنبثقة.
-      const chatTab=window.open('https://chatgpt.com/','_blank');
+      // يفتح رابطًا جديدًا في وضع المحادثة المؤقتة مع تعبئة خانة الرسالة بالطلب.
+      // معامل temporary-chat و q غير موثقين رسميًا وقد يتغير سلوكهما مستقبلًا.
+      const encodedPrompt = encodeURIComponent(prompt);
+      const canPrefill = encodedPrompt.length <= 6000;
+      const chatUrl = canPrefill
+        ? 'https://chatgpt.com/?temporary-chat=true&q=' + encodedPrompt
+        : 'https://chatgpt.com/?temporary-chat=true';
+      // يجب فتح النافذة مباشرة أثناء نقرة المستخدم حتى لا يمنعها المتصفح.
+      const chatTab=window.open(chatUrl,'_blank');
       const copied=await copyTextReliably(prompt,'qaPromptOutput');
-      if(!copied){
-        setQASatus('تعذر النسخ التلقائي. بقي الطلب ظاهرًا في المربع؛ انسخه بزر «نسخ الطلب الجاهز» ثم الصقه في ChatGPT.',false);
+      if(!chatTab){
+        setQASatus(copied
+          ? 'منع المتصفح فتح تبويب جديد. الطلب نُسخ؛ افتح ChatGPT يدويًا والصقه في محادثة مؤقتة.'
+          : 'منع المتصفح فتح تبويب جديد وتعذر النسخ. انسخ الطلب من المربع يدويًا.',false);
         return;
       }
-      setQASatus(chatTab
-        ? 'تم نسخ الطلب وفتح ChatGPT. قبل اللصق والإرسال، اختر «محادثة مؤقتة / Temporary» من واجهة ChatGPT، ثم الصق الطلب. لا يمكن للموقع تفعيل الوضع المؤقت تلقائيًا.'
-        : 'تم نسخ الطلب. افتح ChatGPT، واختر «محادثة مؤقتة / Temporary»، ثم الصق الطلب. لا يمكن للموقع تفعيل الوضع المؤقت تلقائيًا.',true);
+      if(!canPrefill){
+        setQASatus(copied
+          ? 'فُتحت محادثة مؤقتة، لكن الطلب طويل جدًا لتمريره داخل الرابط؛ الصقه من الحافظة في خانة الرسالة.'
+          : 'فُتحت محادثة مؤقتة، لكن الطلب طويل ولم يُنسخ تلقائيًا؛ انسخه من المربع والصقه.',false);
+        return;
+      }
+      setQASatus(copied
+        ? 'فُتحت محاولة بدء محادثة مؤقتة والطلب مُعبّأ في خانة الرسالة. راجع ظهور علامة «مؤقتة»، ثم اضغط إرسال؛ لا يمكن للصفحة الضغط على إرسال داخل ChatGPT.'
+        : 'فُتحت محاولة بدء محادثة مؤقتة والطلب مُعبّأ في خانة الرسالة. إذا لم يظهر الطلب، انسخه من المربع والصقه يدويًا، ثم اضغط إرسال.',true);
     }
     async function pasteQuranAssistantMatrix(){
       try{
