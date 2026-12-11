@@ -1960,16 +1960,28 @@
       if (!source) return '<span class="text-slate-400 text-sm">لا يوجد شاهد قرآني مرفق</span>';
 
       const target = normalizeContextWord(targetWord);
-      const pieces = source.split(/(\s+)/);
-      const marked = pieces.map(piece => {
-        if (!piece || /^\s+$/.test(piece)) return escapeContextHtml(piece);
-        const clean = normalizeContextWord(piece);
-        return clean && clean === target
-          ? `<mark class="rounded-md bg-amber-200 text-rose-800 px-1.5 py-0.5 font-extrabold ring-1 ring-amber-400">${escapeContextHtml(piece)}</mark>`
-          : escapeContextHtml(piece);
-      }).join('');
+      // نجزئ الشاهد إلى كلمات مع الاحتفاظ بعلامات الترقيم الملتصقة بها.
+      const tokens = source.split(/\s+/).filter(Boolean);
+      const targetIndex = tokens.findIndex(token => normalizeContextWord(token) === target);
 
-      return `<div class="font-quran text-lg leading-loose text-slate-800 whitespace-normal break-words" dir="rtl">﴿${marked}﴾</div>`;
+      if (targetIndex < 0) {
+        return `<div class="font-quran text-lg leading-loose text-slate-800" dir="rtl">${escapeContextHtml(tokens.slice(0, 7).join(' '))}</div>`;
+      }
+
+      // نعرض سبع كلمات كحد أقصى: ثلاث قبل الكلمة، والكلمة نفسها، وثلاث بعدها.
+      const from = Math.max(0, targetIndex - 3);
+      const to = Math.min(tokens.length, targetIndex + 4);
+      const excerpt = tokens.slice(from, to);
+      const marked = excerpt.map((token, index) => {
+        const absoluteIndex = from + index;
+        return absoluteIndex === targetIndex
+          ? `<mark class="rounded-md bg-amber-200 text-rose-800 px-1.5 py-0.5 font-extrabold ring-1 ring-amber-400">${escapeContextHtml(token)}</mark>`
+          : escapeContextHtml(token);
+      }).join(' ');
+
+      const prefix = from > 0 ? '… ' : '';
+      const suffix = to < tokens.length ? ' …' : '';
+      return `<div class="font-quran text-lg leading-loose text-slate-800 whitespace-normal break-words" dir="rtl">${prefix}${marked}${suffix}</div>`;
     }
 
     function rebuildDocumentView() {
