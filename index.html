@@ -2136,7 +2136,6 @@
                   <span class="inline-flex items-center rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 text-xs font-extrabold text-violet-800">
                     ${escapeContextHtml(getWordClassification(item))}
                   </span>
-                  ${!isReadOnly ? `<button type="button" onclick="openClassificationModal(${partIdx}, ${index})" class="mr-1 inline-flex items-center rounded-full border border-amber-300 bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-800 hover:bg-amber-100" title="تعديل التصنيف النحوي">✏️ تعديل التصنيف</button>` : ''}
                 </div>
               </td>
               <td class="p-4 text-slate-950 font-medium text-base sm:text-[17px] leading-relaxed break-words">${formattedIrab}</td>
@@ -2144,6 +2143,7 @@
                 <td class="p-3 align-top text-center no-print">
                   <div class="flex items-center justify-center gap-1">
                     <button type="button" onclick="openWordModal(${partIdx}, ${index})" class="p-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-xs font-bold cursor-pointer" title="تعديل إعراب هذه الكلمة">✏️</button>
+                    <button type="button" onclick="openClassificationModal(${partIdx}, ${index})" class="p-1.5 bg-violet-100 hover:bg-violet-200 text-violet-800 rounded-lg text-xs font-bold cursor-pointer" title="تعديل التصنيف النحوي">🏷️</button>
                     <button type="button" onclick="deleteWordItem(${partIdx}, ${index})" class="p-1.5 bg-red-50 hover:bg-red-100 text-red-700 rounded-lg text-xs font-bold cursor-pointer" title="حذف الكلمة">🗑️</button>
                   </div>
                 </td>
